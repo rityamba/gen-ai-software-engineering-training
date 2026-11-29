@@ -3,7 +3,6 @@
 import logging
 import subprocess
 import sys
-from collections.abc import Iterator
 
 import pytest
 from fastapi import FastAPI, HTTPException
@@ -17,17 +16,6 @@ from ticket_system.config import Config, load_config
 class Payload(BaseModel):
     name: str
     count: int
-
-
-@pytest.fixture
-def app() -> FastAPI:
-    return create_app(Config())
-
-
-@pytest.fixture
-def client(app: FastAPI) -> Iterator[TestClient]:
-    with TestClient(app, raise_server_exceptions=False) as test_client:
-        yield test_client
 
 
 def test_health_returns_ok(client: TestClient) -> None:

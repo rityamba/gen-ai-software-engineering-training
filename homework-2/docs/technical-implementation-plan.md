@@ -19,7 +19,7 @@ References: **FR-x** functional requirement, **Dx** product decision, **AD-x** a
 | API | FastAPI, Pydantic v2, uvicorn | AD-1 |
 | File upload | python-multipart | Required by FastAPI for multipart |
 | XML | defusedxml | AD-6 |
-| Email validation | email-validator | Used by Pydantic `EmailStr` |
+| Email validation | email-validator | Called directly: Pydantic's `EmailStr` drops display names and changes the domain's case (D30) |
 | UI | React, Vite, plain CSS | AD-2 |
 | Tests | pytest, pytest-cov, FastAPI TestClient with httpx; Vitest and Testing Library for the UI | AD-9 |
 | Lint and format | ruff; ESLint for the UI | One tool for Python |
@@ -77,6 +77,7 @@ homework-2/
 │   ├── app.py              # create_app()
 │   ├── config.py           # the only module that reads environment variables
 │   ├── errors.py           # error contract and handlers
+│   ├── openapi.py          # documents 400 instead of 422
 │   ├── logs.py             # log handler on stderr
 │   ├── limits.py           # request body limit (middleware)
 │   ├── models.py           # enums, TicketCreate, TicketUpdate, Ticket, Classification
@@ -93,6 +94,7 @@ homework-2/
 ├── tests/
 │   ├── conftest.py         # app, client and payload fixtures
 │   ├── test_app.py         # Phase 0
+│   ├── test_store.py       # store order and locking
 │   ├── test_*.py           # the 8 files named in TASKS.md
 │   └── fixtures/           # sample_tickets.{csv,json,xml}, invalid/
 ├── demo/                   # run.sh, seed script, sample-requests.http
@@ -192,9 +194,9 @@ Multipart bodies are read before the endpoint runs, so a check there cannot stop
 | Case | Status | `error` |
 |---|---|---|
 | Invalid body, query or file | 400 | `Validation failed` |
-| Malformed JSON | 400 | `Validation failed`, field `body` |
+| Malformed JSON (syntax, encoding, nesting, oversized number) | 400 | `Validation failed`, field `body` |
 | Unknown ticket | 404 | `Ticket not found` |
-| Unknown route / wrong method | 404 / 405 | `Not Found` / `Method Not Allowed` |
+| Unknown route / wrong method | 404 / 405 | `Not Found` / `Method Not Allowed`; `Allow` lists every method of the path |
 | File too large / unsupported | 413 / 415 | Specific message |
 | Unexpected | 500 | `Internal server error` |
 
