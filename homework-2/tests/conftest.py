@@ -1,11 +1,16 @@
 """Shared fixtures: an application per test, its clock and a valid payload."""
 
-from collections.abc import Callable, Iterator
+import time
+from collections.abc import Callable, Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from threading import Barrier, Thread
 from typing import Any
 
+import httpx
 import pytest
+import uvicorn
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
@@ -46,6 +51,44 @@ def app(clock: FakeClock) -> FastAPI:
 def client(app: FastAPI) -> Iterator[TestClient]:
     with TestClient(app, raise_server_exceptions=False) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def server(app: FastAPI) -> Iterator[str]:
+    """The address of the app on a real port, where requests can overlap."""
+    config = uvicorn.Config(app, port=0, lifespan="off", log_config=None, access_log=False)
+    running = uvicorn.Server(config)
+    thread = Thread(target=running.run, daemon=True)
+    thread.start()
+    try:
+        deadline = time.monotonic() + 10
+        while not running.started:
+            assert thread.is_alive() and time.monotonic() < deadline, "The server did not start"
+            time.sleep(0.01)
+        yield f"http://127.0.0.1:{running.servers[0].sockets[0].getsockname()[1]}"
+    finally:
+        running.should_exit = True
+        thread.join(timeout=10)
+
+
+@pytest.fixture
+def http(server: str) -> Iterator[httpx.Client]:
+    """A client of the real server; it can be shared by threads."""
+    # trust_env=False: a proxy of the environment must not come between.
+    with httpx.Client(base_url=server, timeout=30, trust_env=False) as http_client:
+        yield http_client
+
+
+def simultaneously[T](calls: Sequence[Callable[[], T]]) -> list[T]:
+    """Run every call in its own thread, all released at the same moment; results in order."""
+    barrier = Barrier(len(calls), timeout=10)
+
+    def run(call: Callable[[], T]) -> T:
+        barrier.wait()
+        return call()
+
+    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
+        return list(pool.map(run, calls))
 
 
 @pytest.fixture

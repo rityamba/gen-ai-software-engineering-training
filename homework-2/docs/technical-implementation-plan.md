@@ -102,12 +102,14 @@ homework-2/
 │   ├── test_app.py         # Phase 0
 │   ├── test_store.py       # store order and locking
 │   ├── test_ui.py          # serving the build
+│   ├── test_demo.py        # the demo
 │   ├── test_*.py           # the 8 files named in TASKS.md
 │   └── fixtures/           # sample_tickets.{csv,json,xml}, invalid/,
 │                           # email_cases.json (also read by Vitest)
-├── demo/                   # run.sh, seed script, sample-requests.http
+├── demo/                   # run.sh, seed.py, sample-requests.http
 ├── postman/
-└── docs/                   # plans, ui-checklist.md (manual UI checks), memory notes
+└── docs/                   # plans, ui-checklist.md (manual UI checks), coverage-report.md,
+                            # memory notes
 ```
 
 ---
@@ -310,20 +312,22 @@ Uvicorn adds no handler for application loggers, so `logs.py` adds one `StreamHa
 | `test_categorization` | 10 | FR-7 |
 | `test_integration` | 5 | Lifecycle, import with classification, 20+ simultaneous creates, simultaneous updates of one ticket, classification against update, combined filters |
 | `test_performance` | 5 | Thresholds below |
+| `test_demo` | — | The seed script; every request of `demo/sample-requests.http` against its expected answer |
 | `test_app` | — | Phase 0 |
 | `test_ui` | — | Serving the build: 404, 405 and `Allow` with and without it |
 
-Coverage gates: backend `fail_under = 86`, branches included; UI 86% of lines in Vitest. A store test with a delay inside `fn` must fail without the lock. Concurrency tests use threads with an HTTP client against the app.
+Coverage gates: backend `fail_under = 86`, branches included; UI 86% of lines in Vitest. A store test with a delay inside `fn` must fail without the lock. Concurrency tests use threads with an HTTP client against the app on a real port; delays inside the store and the classifier make a missing lock show itself.
 
-| Benchmark | Threshold |
-|---|---|
-| Create one ticket | 25 ms |
-| Classify one 2000-character ticket | 10 ms |
-| Import 1000 CSV records, with classification | 2 s |
-| List 1000 tickets with two filters, 100 matches | 300 ms |
-| 100 reads by 20 threads | 1 s |
+| Benchmark | Median, coverage on | Coverage off | Threshold |
+|---|---|---|---|
+| Create one ticket | 1.0 ms | 0.7 ms | 5 ms |
+| Classify one 2000-character ticket | 1.5 ms | 1.5 ms | 8 ms |
+| Import 1000 CSV records, with classification | 157 ms | 104 ms | 800 ms |
+| Import the largest CSV file (10,000 records, almost 5 MB), with classification | 3.9 s | 3.4 s | 20 s |
+| List 1000 tickets with two filters, 100 matches | 2.6 ms | 1.3 ms | 15 ms |
+| 100 reads by 20 threads | 150 ms | 95 ms | 800 ms |
 
-Each benchmark warms up and compares the median of at least 20 measurements (5 for import and threads). Once the code exists, thresholds are set to about 5 times the measured median, and the machine and whether coverage was on are recorded. They catch large regressions only.
+Each benchmark warms up and compares the median of 20 measurements (5 for the import of 1000 records and for threads, 3 for the largest import). Thresholds are about 5 times the median with coverage on, measured on 2026-11-30 on an Apple M2 Max with 12 cores and 32 GB, macOS 14, Python 3.13.13. They catch large regressions only. All but the classification go over HTTP to a server on a real port, in the process of the tests. `uv run pytest tests/test_performance.py --no-cov -rP` prints the current medians.
 
 ---
 
@@ -407,7 +411,7 @@ Each benchmark warms up and compares the median of at least 20 measurements (5 f
 | **Phase 5** ||||
 | T5.1 | `test_integration` | Task 6, FR-3.7 | Phase 4 |
 | T5.2 | `test_performance` | Task 3 | Phase 4 |
-| T5.3 | Coverage gaps and report | Coverage, deliverable 2 | T5.1, T5.2 |
+| T5.3 | Coverage gaps and report (`docs/coverage-report.md`) | Coverage, deliverable 2 | T5.1, T5.2 |
 | T5.4 | `demo/run.sh`, seed, sample requests | FR-10.2 | Phase 4 |
 | **Phase 6** ||||
 | T6.1 | README (with Frontend setup and run, and Context-Model-Prompt examples), HOWTORUN | Tasks 4 and 5 | Phase 5 |
@@ -455,7 +459,7 @@ Claude Code checks all of them against the code.
 | FR-9.2, 9.3 | T0.3, T4.6 | `test_app`, `test_ui` |
 | FR-9.4 | T1.4 | `test_ticket_api` |
 | FR-10.1 | T0.2 | `test_app` |
-| FR-10.2 | T5.4 | Manual run of UF-6 |
+| FR-10.2 | T5.4 | `test_demo`; manual run of UF-6 |
 
 ## 13. Known limitations to document
 Data lost on restart; one process only; last write wins; no authentication, rate limiting or pagination; no duplicate detection; historical dates are not imported; a file or body with server-owned fields such as `id` or `created_at` is rejected (a CSV with such columns as a whole, JSON and XML per record); reserved email domains are invalid; English keywords only; negation not understood ("non-critical" counts as "critical"); no link to a single ticket in the UI (no router).

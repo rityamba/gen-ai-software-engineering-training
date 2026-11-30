@@ -1,0 +1,145 @@
+# Sample requests for the Customer Support Tickets API.
+#
+# Open in VS Code with the REST Client extension and click "Send Request" above each
+# request, top to bottom. Start the product first with `demo/run.sh`; the expected results
+# assume its 100 sample tickets. tests/test_demo.py sends every request of this file and
+# compares the status and the parts of the answer named in "Expected" lines.
+
+@baseUrl = http://127.0.0.1:8000
+
+### 1. Health check
+# Expected: 200 {"status": "ok"}
+GET {{baseUrl}}/health
+
+### 2. All tickets, newest first
+# Expected: 200, 100 items
+GET {{baseUrl}}/tickets
+
+### 3. Combined filters
+# Expected: 200, 6 items
+GET {{baseUrl}}/tickets?category=technical_issue&priority=high
+
+### 4. Create a ticket with the required fields only
+# Expected: 201 {"category": "other", "priority": "medium", "status": "new"}
+POST {{baseUrl}}/tickets
+Content-Type: application/json
+
+{
+  "customer_id": "CUST-2000",
+  "customer_email": "jo.smith@example.com",
+  "customer_name": "Jo Smith",
+  "subject": "Cannot print",
+  "description": "The printer stays silent."
+}
+
+### 5. Create and classify
+# Expected: 201 {"category": "account_access", "priority": "urgent"}
+# @name classified
+POST {{baseUrl}}/tickets?auto_classify=true
+Content-Type: application/json
+
+{
+  "customer_id": "CUST-2001",
+  "customer_email": "jo.smith@example.com",
+  "customer_name": "Jo Smith",
+  "subject": "Login problem",
+  "description": "I can't access my account: the login page rejects my password.",
+  "tags": ["vip"],
+  "metadata": { "source": "email", "browser": "Firefox 130", "device_type": "desktop" }
+}
+
+### 6. Read the ticket of request 5
+# Expected: 200 {"subject": "Login problem"}
+GET {{baseUrl}}/tickets/{{classified.response.body.$.id}}
+
+### 7. Override the category and resolve it
+# Expected: 200 {"category": "technical_issue", "status": "resolved"}
+PUT {{baseUrl}}/tickets/{{classified.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "customer_id": "CUST-2001",
+  "customer_email": "jo.smith@example.com",
+  "customer_name": "Jo Smith",
+  "subject": "Login problem",
+  "description": "I can't access my account: the login page rejects my password.",
+  "category": "technical_issue",
+  "priority": "high",
+  "status": "resolved",
+  "assigned_to": "agent-1"
+}
+
+### 8. Classify again; this replaces the override
+# Expected: 200 {"category": "account_access", "priority": "urgent", "confidence": 0.8}
+POST {{baseUrl}}/tickets/{{classified.response.body.$.id}}/auto-classify
+
+### 9. Import a CSV file, with classification
+# Expected: 200 {"total": 50, "successful": 50, "failed": 0}
+POST {{baseUrl}}/tickets/import?auto_classify=true
+Content-Type: multipart/form-data; boundary=sample
+
+--sample
+Content-Disposition: form-data; name="file"; filename="sample_tickets.csv"
+Content-Type: text/csv
+
+< ../tests/fixtures/sample_tickets.csv
+--sample--
+
+### 10. Import a file with valid and invalid records
+# Expected: 200 {"total": 4, "successful": 2, "failed": 2}
+POST {{baseUrl}}/tickets/import
+Content-Type: multipart/form-data; boundary=sample
+
+--sample
+Content-Disposition: form-data; name="file"; filename="mixed_records.json"
+Content-Type: application/json
+
+< ../tests/fixtures/invalid/mixed_records.json
+--sample--
+
+### 11. Error: a truncated file
+# Expected: 400 {"error": "Validation failed"}
+POST {{baseUrl}}/tickets/import
+Content-Type: multipart/form-data; boundary=sample
+
+--sample
+Content-Disposition: form-data; name="file"; filename="truncated.xml"
+Content-Type: application/xml
+
+< ../tests/fixtures/invalid/truncated.xml
+--sample--
+
+### 12. Error: an unsupported format
+# Expected: 415
+POST {{baseUrl}}/tickets/import
+Content-Type: multipart/form-data; boundary=sample
+
+--sample
+Content-Disposition: form-data; name="file"; filename="unsupported.txt"
+Content-Type: text/plain
+
+< ../tests/fixtures/invalid/unsupported.txt
+--sample--
+
+### 13. Error: several problems, all reported at once
+# Expected: 400 {"error": "Validation failed"}
+POST {{baseUrl}}/tickets
+Content-Type: application/json
+
+{ "customer_email": "bad", "subject": "", "description": "short" }
+
+### 14. Error: an unknown filter
+# Expected: 400 {"error": "Validation failed"}
+GET {{baseUrl}}/tickets?prioritty=high
+
+### 15. Delete the ticket of request 5
+# Expected: 204
+DELETE {{baseUrl}}/tickets/{{classified.response.body.$.id}}
+
+### 16. Error: the ticket no longer exists
+# Expected: 404 {"error": "Ticket not found"}
+GET {{baseUrl}}/tickets/{{classified.response.body.$.id}}
+
+### 17. Error: an unknown route
+# Expected: 404 {"error": "Not Found"}
+GET {{baseUrl}}/unknown
