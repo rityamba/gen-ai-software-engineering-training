@@ -147,6 +147,16 @@ class TicketUpdate(TicketFields):
     status: Status
 
 
+class Suggestion(Model):
+    """What the rules suggest for a text (§5.2)."""
+
+    category: Category
+    priority: Priority
+    confidence: Annotated[float, Field(ge=0, le=1)]
+    reasoning: str
+    keywords_found: tuple[str, ...]
+
+
 class Classification(Model):
     """The latest suggestion. The ticket's own category and priority are in force (D26)."""
 
@@ -178,3 +188,9 @@ class TicketFilters(Model):
     status: Status | None = None
     assigned_to: Text | None = None
     customer_id: Text | None = None
+
+
+class CreationOptions(Model):
+    """Query parameters of creation and import (FR-1.6, FR-6.7)."""
+
+    auto_classify: bool = False

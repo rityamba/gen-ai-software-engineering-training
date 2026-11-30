@@ -40,7 +40,7 @@ class ImportService:
     def __init__(self, tickets: TicketService) -> None:
         self._tickets = tickets
 
-    def run(self, filename: str, content: bytes) -> ImportSummary:
+    def run(self, filename: str, content: bytes, auto_classify: bool = False) -> ImportSummary:
         """Store the valid records and report the others."""
         records = find_parser(filename)(content)
         valid: list[TicketCreate] = []
@@ -54,7 +54,7 @@ class ImportService:
                 problems += len(result)
                 check_problems(problems)
                 errors.append(RecordError(record=number, details=result))
-        self._tickets.create_many(valid)
+        self._tickets.create_many(valid, auto_classify)
         return ImportSummary(
             total=len(records), successful=len(valid), failed=len(errors), errors=errors
         )

@@ -3,13 +3,15 @@
 from collections.abc import AsyncIterator
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ticket_system.errors import ErrorBody
 from ticket_system.limits import MAX_FILE_BYTES, TOO_LARGE
+from ticket_system.models import CreationOptions
+from ticket_system.routes.query import reject_repeated
 from ticket_system.services.importer import ImportService, ImportSummary
 
 router = APIRouter(prefix="/tickets", tags=["import"])
@@ -17,7 +19,7 @@ router = APIRouter(prefix="/tickets", tags=["import"])
 ONE_FILE = "Send one named file, in a multipart part called file, and no other parts"
 
 RESPONSES: dict[int | str, dict[str, Any]] = {
-    400: {"model": ErrorBody, "description": "The file cannot be read"},
+    400: {"model": ErrorBody, "description": "The file or the query cannot be read"},
     413: {"model": ErrorBody, "description": "The file is too large"},
     415: {"model": ErrorBody, "description": "The format is not supported"},
 }
@@ -64,12 +66,18 @@ def invalid_upload() -> RequestValidationError:
     return RequestValidationError([{"type": "upload", "loc": ("body", "file"), "msg": ONE_FILE}])
 
 
-@router.post("/import", responses=RESPONSES, openapi_extra=REQUEST_BODY)
+@router.post(
+    "/import",
+    responses=RESPONSES,
+    openapi_extra=REQUEST_BODY,
+    dependencies=[Depends(reject_repeated(CreationOptions))],
+)
 def import_tickets(
     upload: Annotated[UploadFile, Depends(get_upload)],
+    options: Annotated[CreationOptions, Query()],
     importer: Annotated[ImportService, Depends(get_importer)],
 ) -> ImportSummary:
     content = upload.file.read(MAX_FILE_BYTES + 1)
     if len(content) > MAX_FILE_BYTES:
         raise HTTPException(413, TOO_LARGE)
-    return importer.run(upload.filename or "", content)
+    return importer.run(upload.filename or "", content, options.auto_classify)

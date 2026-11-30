@@ -81,10 +81,10 @@ homework-2/
 │   ├── openapi.py          # documents 400 instead of 422
 │   ├── logs.py             # log handler on stderr
 │   ├── limits.py           # request body limit (middleware)
-│   ├── models.py           # enums, TicketCreate, TicketUpdate, Ticket, Classification
+│   ├── models.py           # enums, TicketCreate, TicketUpdate, Ticket, Suggestion, Classification
 │   ├── store.py            # TicketStore
-│   ├── routes/             # health.py, tickets.py, imports.py
-│   ├── services/           # tickets.py, importer.py, classifier.py, keywords.py
+│   ├── routes/             # health.py, tickets.py, imports.py, query.py (strict parameters)
+│   ├── services/           # tickets.py, importer.py, classifier.py, keywords.py, decisions.py
 │   └── parsers/            # base.py (ParseError), csv_parser.py, json_parser.py, xml_parser.py
 ├── frontend/src/
 │   ├── api/client.js       # the only module that calls fetch
@@ -113,6 +113,7 @@ homework-2/
 | `TicketCreate` | Body of create and of each imported record | `extra="forbid"`, strings stripped, Unicode checked |
 | `TicketUpdate` | Body of update | As above; category, priority and status required (D15) |
 | `Ticket` | Stored and returned | Deeply frozen: nested models frozen, `tags` a tuple; adds server-owned fields |
+| `Suggestion` | Result of the classifier and body of §5.2 | |
 | `Classification` | Nested in `Ticket`, nullable | See below |
 
 `Classification`: `category`, `priority`, `confidence` (0–1), `reasoning`, `keywords_found`, `source` (`auto` / `manual`), `classified_at`, `overridden_at`. It records the suggestion; the values in force are `Ticket.category` and `Ticket.priority` (D26).
@@ -150,7 +151,7 @@ JSON unless stated. Times are ISO 8601 UTC.
 | `POST /tickets/import?auto_classify=` | 200, summary | 400, 413, 415 | FR-6 |
 | `POST /tickets/{id}/auto-classify` | 200, result | 404 | FR-7 |
 
-`auto_classify` is a boolean, default `false`. The path id is taken as text, so a malformed id is 404 rather than a validation error (D14). Unknown query parameters on `GET /tickets` are rejected by a Pydantic query model with `extra="forbid"`; repeats are checked explicitly.
+`auto_classify` is a boolean, default `false`. The path id is taken as text, so a malformed id is 404 rather than a validation error (D14). Unknown query parameters on `GET /tickets` are rejected by a Pydantic query model with `extra="forbid"`; repeats are checked explicitly (`routes/query.py`). The same holds for creation and import (D37), where a repeat is reported before the body, and a problem of the upload before any other problem of the query.
 
 ### 5.1 Import
 Multipart, one part named `file`.
@@ -245,7 +246,7 @@ A key counts once however many of its variants appear.
 | `low` | minor · cosmetic · suggestion (suggestions) |
 
 ### 7.2 Steps
-1. For subject and description separately: lower-case, convert curly apostrophes, collapse whitespace, match whole words. Unite the two sets of keys; a phrase never spans both fields.
+1. For subject and description separately: lower-case, convert curly apostrophes, collapse whitespace, match whole words: no letter, digit or underscore next to the keyword (D38). Unite the two sets of keys; a phrase never spans both fields.
 2. **Category:** count keys per category. `bug_report` competes only with at least one `technical_issue` key **and** one reproduction sign; it then counts both, and `technical_issue` no longer competes. Most keys wins; a tie goes to the first of `account_access`, `billing_question`, `bug_report`, `technical_issue`, `feature_request`. None: `other`.
 3. **Priority:** the highest of `urgent`, `high`, `low` with a key; otherwise `medium`.
 4. **Confidence:** `min(0.95, 0.5 + 0.15 × (n − 1)) × (n / t)`, rounded to 2 decimals, where `n` is the winner's keys and `t` the keys of all competing categories; 0 if `n` is 0.
@@ -282,7 +283,7 @@ The lists live only in `services/keywords.py`, variants included. The classifier
 
 No authentication or rate limiting: documented as limitations.
 
-Uvicorn adds no handler for application loggers, so `logs.py` adds one `StreamHandler` on stderr to `ticket_system`, once per process. The decision logger stays at INFO whatever `LOG_LEVEL` is, so decisions are never lost.
+Uvicorn adds no handler for application loggers, so `logs.py` adds one `StreamHandler` on stderr to `ticket_system`, once per process. The decision logger stays at INFO whatever `LOG_LEVEL` is, so decisions are never lost. Every classification (on request, creation or import) and every override (FR-7.8) is one line, written after the change is stored. Values a client supplies on creation are not a decision of their own.
 
 ---
 
@@ -445,4 +446,4 @@ Claude Code checks all of them against the code.
 | FR-10.2 | T5.4 | Manual run of UF-6 |
 
 ## 13. Known limitations to document
-Data lost on restart; one process only; last write wins; no authentication, rate limiting or pagination; no duplicate detection; historical dates are not imported; a file or body with server-owned fields such as `id` or `created_at` is rejected (a CSV with such columns as a whole, JSON and XML per record); reserved email domains are invalid; English keywords only; negation not understood.
+Data lost on restart; one process only; last write wins; no authentication, rate limiting or pagination; no duplicate detection; historical dates are not imported; a file or body with server-owned fields such as `id` or `created_at` is rejected (a CSV with such columns as a whole, JSON and XML per record); reserved email domains are invalid; English keywords only; negation not understood ("non-critical" counts as "critical").

@@ -42,7 +42,7 @@
     },
     {
       "name": "Create ticket",
-      "description": "`POST /tickets`. Required: `customer_id`, `customer_email`, `customer_name`, `subject` (1-200), `description` (10-2000). Defaults: category `other`, priority `medium`, status `new`, `metadata.source` `api`. Server-owned and unknown fields are rejected.",
+      "description": "`POST /tickets`. Required: `customer_id`, `customer_email`, `customer_name`, `subject` (1-200), `description` (10-2000). Defaults: category `other`, priority `medium`, status `new`, `metadata.source` `api`. Server-owned and unknown fields are rejected. The query accepts only `auto_classify` (see *Classification*).",
       "item": [
         {
           "name": "Required fields only",
@@ -2214,6 +2214,791 @@
       ]
     },
     {
+      "name": "Classification",
+      "description": "`POST /tickets/{id}/auto-classify`, and `?auto_classify=true` on creation and import, which fills only the values the client did not supply. Changing category or priority with `PUT` is a manual override.",
+      "item": [
+        {
+          "name": "Create and classify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?auto_classify=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Saves `classifiedId`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Login\",\n  \"description\": \"My password is wrong, I can't access it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"The suggestion is applied and stored\", () => {",
+                  "  pm.expect([t.category, t.priority]).to.eql(['account_access', 'urgent']);",
+                  "  pm.expect(t.classification).to.eql(Object.assign({ category: 'account_access', priority: 'urgent', confidence: 0.65, reasoning: 'Category account_access: matched \"login\", \"password\". Priority urgent: matched \"can\\'t access\".', keywords_found: ['login', 'password', \"can't access\"] }, { source: 'auto', classified_at: t.created_at, overridden_at: null }));",
+                  "});",
+                  "pm.collectionVariables.set('classifiedId', t.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create and classify - supplied values survive",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?auto_classify=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "true"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Login\",\n  \"description\": \"My password is wrong, I can't access it\",\n  \"category\": \"other\",\n  \"priority\": \"low\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"The client's values are in force, the suggestion is kept\", () => {",
+                  "  pm.expect([t.category, t.priority]).to.eql(['other', 'low']);",
+                  "  pm.expect([t.classification.category, t.classification.priority]).to.eql(['account_access', 'urgent']);",
+                  "  pm.expect(t.classification.source).to.eql('auto');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create without classification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?auto_classify=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "false"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Login\",\n  \"description\": \"My password is wrong, I can't access it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Not classified\", () => {",
+                  "  pm.expect([t.category, t.priority, t.classification]).to.eql(['other', 'medium', null]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Override manually",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{classifiedId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{classifiedId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Login\",\n  \"description\": \"My password is wrong, I can't access it\",\n  \"category\": \"billing_question\",\n  \"priority\": \"low\",\n  \"status\": \"new\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Marked as manual, the suggestion is kept\", () => {",
+                  "  pm.expect([t.category, t.priority]).to.eql(['billing_question', 'low']);",
+                  "  pm.expect([t.classification.category, t.classification.priority]).to.eql(['account_access', 'urgent']);",
+                  "  pm.expect(t.classification.source).to.eql('manual');",
+                  "  pm.expect(t.classification.overridden_at).to.eql(t.updated_at);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Classify again",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{classifiedId}}/auto-classify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{classifiedId}}",
+                "auto-classify"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Result\", () => pm.expect(pm.response.json()).to.eql({ category: 'account_access', priority: 'urgent', confidence: 0.65, reasoning: 'Category account_access: matched \"login\", \"password\". Priority urgent: matched \"can\\'t access\".', keywords_found: ['login', 'password', \"can't access\"] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The classification replaced the override",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{classifiedId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{classifiedId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Applied\", () => {",
+                  "  pm.expect([t.category, t.priority]).to.eql(['account_access', 'urgent']);",
+                  "  pm.expect([t.classification.source, t.classification.overridden_at]).to.eql(['auto', null]);",
+                  "  pm.expect(t.classification.classified_at).to.eql(t.updated_at);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update the text only - no reclassification",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{classifiedId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{classifiedId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\",\n  \"category\": \"account_access\",\n  \"priority\": \"urgent\",\n  \"status\": \"new\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Category and classification are kept\", () => {",
+                  "  pm.expect([t.category, t.priority, t.classification.source]).to.eql(['account_access', 'urgent', 'auto']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Classify a text without keywords",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{classifiedId}}/auto-classify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{classifiedId}}",
+                "auto-classify"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No evidence\", () => {",
+                  "  pm.expect(pm.response.json()).to.eql({ category: 'other', priority: 'medium', confidence: 0, reasoning: 'Category other: no keywords found. Priority medium: no keywords found.', keywords_found: [] });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Import and classify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import?auto_classify=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "true"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.csv\"\r\n\r\ncustomer_id,customer_email,customer_name,subject,description,category,priority\n{{customerId}},jo@example.com,Jo Smith,Login,A critical login problem,,\n{{customerId}},jo@example.com,Jo Smith,Login,A critical login problem,other,medium\n\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Every record is imported\", () => pm.expect(pm.response.json()).to.eql({ total: 2, successful: 2, failed: 0, errors: [] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Imported tickets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?customer_id={{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "customer_id",
+                  "value": "{{customerId}}"
+                }
+              ]
+            },
+            "description": "The newest two tickets are those of the previous request."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const [supplied, classified] = pm.response.json();",
+                  "pm.test(\"Only missing values are filled\", () => {",
+                  "  pm.expect([classified.category, classified.priority]).to.eql(['account_access', 'urgent']);",
+                  "  pm.expect([supplied.category, supplied.priority]).to.eql(['other', 'medium']);",
+                  "  pm.expect([supplied.classification.category, classified.classification.category]).to.eql(['account_access', 'account_access']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Classify - unknown id",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{unknownId}}/auto-classify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{unknownId}}",
+                "auto-classify"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error\", () => pm.expect(pm.response.json()).to.eql({ error: 'Ticket not found' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Classify - malformed id",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/not-a-uuid/auto-classify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "not-a-uuid",
+                "auto-classify"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error\", () => pm.expect(pm.response.json()).to.eql({ error: 'Ticket not found' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Classify - wrong method",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{unknownId}}/auto-classify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{unknownId}}",
+                "auto-classify"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"Allow\", () => pm.expect(pm.response.headers.get('Allow')).to.eql('POST'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create - invalid flag and body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?auto_classify=maybe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "maybe"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"\",\n  \"description\": \"My password is wrong, I can't access it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Every problem is named\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.have.members(['auto_classify','subject']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create - unknown parameter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?autoclassify=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "autoclassify",
+                  "value": "true"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Login\",\n  \"description\": \"My password is wrong, I can't access it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Every problem is named\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.have.members(['autoclassify']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create - repeated flag",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?auto_classify=true&auto_classify=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "true"
+                },
+                {
+                  "key": "auto_classify",
+                  "value": "true"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Login\",\n  \"description\": \"My password is wrong, I can't access it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Every problem is named\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.have.members(['auto_classify']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Import - unknown parameter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import?autoclassify=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ],
+              "query": [
+                {
+                  "key": "autoclassify",
+                  "value": "true"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.csv\"\r\n\r\ncustomer_id,customer_email,customer_name,subject,description,category,priority\n{{customerId}},jo@example.com,Jo Smith,Login,A critical login problem,,\n{{customerId}},jo@example.com,Jo Smith,Login,A critical login problem,other,medium\n\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Every problem is named\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.have.members(['autoclassify']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Import - invalid flag",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import?auto_classify=maybe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "maybe"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.csv\"\r\n\r\ncustomer_id,customer_email,customer_name,subject,description,category,priority\n{{customerId}},jo@example.com,Jo Smith,Login,A critical login problem,,\n{{customerId}},jo@example.com,Jo Smith,Login,A critical login problem,other,medium\n\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Every problem is named\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.have.members(['auto_classify']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Unknown routes",
       "item": [
         {
@@ -2295,6 +3080,10 @@
     },
     {
       "key": "resolvedAt",
+      "value": ""
+    },
+    {
+      "key": "classifiedId",
       "value": ""
     }
   ]

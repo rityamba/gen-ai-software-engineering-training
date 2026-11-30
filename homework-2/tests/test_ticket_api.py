@@ -293,7 +293,17 @@ def test_update_replaces_all_editable_fields(
         "created_at": START,
         "updated_at": "2026-01-01T12:00:05Z",
         "resolved_at": None,
-        "classification": None,
+        # Phase 3: changing category or priority is a manual override (FR-7.8).
+        "classification": {
+            "category": None,
+            "priority": None,
+            "confidence": 0,
+            "reasoning": "Set manually",
+            "keywords_found": [],
+            "source": "manual",
+            "classified_at": None,
+            "overridden_at": "2026-01-01T12:00:05Z",
+        },
     }
     assert client.get(f"/tickets/{ticket['id']}").json() == response.json()
 
@@ -377,7 +387,12 @@ def test_delete_removes_only_that_ticket(client: TestClient, create: Create) -> 
 
 
 @pytest.mark.parametrize(
-    ("path", "allow"), [("/tickets", "GET, POST"), ("/tickets/1", "DELETE, GET, PUT")]
+    ("path", "allow"),
+    [
+        ("/tickets", "GET, POST"),
+        ("/tickets/1", "DELETE, GET, PUT"),
+        ("/tickets/1/auto-classify", "POST"),
+    ],
 )
 def test_wrong_method_names_every_allowed_method(client: TestClient, path: str, allow: str) -> None:
     response = client.patch(path)
@@ -406,6 +421,7 @@ def test_openapi_documents_400_instead_of_422(client: TestClient, app: FastAPI) 
         "GET /tickets/{ticket_id}": {"200", "404"},
         "PUT /tickets/{ticket_id}": {"200", "400", "404"},
         "DELETE /tickets/{ticket_id}": {"204", "404"},
+        "POST /tickets/{ticket_id}/auto-classify": {"200", "404"},
     }
     assert "HTTPValidationError" not in document["components"]["schemas"]
     assert app.openapi() == document

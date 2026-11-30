@@ -5,7 +5,7 @@
 | **Document type** | Product & Execution Plan (WHAT we build and in WHAT order) |
 | **Companion document** | [technical-implementation-plan.md](technical-implementation-plan.md) (HOW) |
 | **Requirements source** | [TASKS.md](../TASKS.md) — the requirements specification |
-| **Status** | Product scope agreed: every behaviour is a requirement or decided (D1–D36, [Section 9](#9-decisions)). D11–D22 confirmed and D23–D31 adopted from the independent plan review on 2026-11-29; D32–D36 confirmed on 2026-11-30. |
+| **Status** | Product scope agreed: every behaviour is a requirement or decided (D1–D38, [Section 9](#9-decisions)). D11–D22 confirmed and D23–D31 adopted from the independent plan review on 2026-11-29; D32–D38 confirmed on 2026-11-30. |
 
 ---
 
@@ -102,7 +102,7 @@ Support teams receive requests from many channels. This product collects them as
   | `metadata.source` | `api` |
   | `metadata.browser`, `metadata.device_type` | none |
 - **FR-1.5** A client may set the initial status, so that historical tickets can be imported [Decided — D12].
-- **FR-1.6** Classification can run on creation when the client asks for it; off by default [Req: "optional flag"; Decided — D5].
+- **FR-1.6** Classification can run on creation when the client asks for it; off by default [Req: "optional flag"; Decided — D5]. An unknown or repeated query parameter, or an invalid flag, gives "invalid request", on creation and on import [Decided — D37].
 - **FR-1.7** Success gives a "created" outcome [Req] with the ticket and its location [Decided — D2].
 - **FR-1.8** A ticket created or imported as `resolved` or `closed` has `resolved_at` equal to `created_at` [Decided — D24].
 
@@ -163,7 +163,7 @@ Support teams receive requests from many channels. This product collects them as
   | `low` | minor, cosmetic, suggestion |
   | `medium` | none of the above |
 
-  If several match, the highest wins. Whole words only, in any case; straight and curly apostrophes are the same [Decided — D8]. "cannot access" and "can not access" count as "can't access" [Decided — D18].
+  If several match, the highest wins. Whole words only, in any case; straight and curly apostrophes are the same [Decided — D8]. A hyphen ends a word, so "security-related" counts as "security" [Decided — D38]. "cannot access" and "can not access" count as "can't access" [Decided — D18].
 - **FR-7.4** Subject and description are each examined separately [Decided — D18].
 - **FR-7.5** Confidence grows with the evidence for the chosen category and falls when other categories also match. No evidence gives 0 [Decided — D19].
 - **FR-7.6** On creation and import, classification fills only the values the client did not supply [Decided — D5].
@@ -402,6 +402,8 @@ Phase 0 Foundation
 | **D34** | Blank CSV and XML values are not supplied | Fail the record, as the API does for blank optional text |
 | **D35** | At most 50 tags, and 100 fields per request or record | No limit: one 5 MB record with 1.7 million invalid tags gave a 130 MB answer and took 920 MB of memory |
 | **D36** | At most 100,000 reported problems per import | Only D32 and D35: together they still allowed a 65 MB report and 940 MB of memory |
+| **D37** | Strict query parameters on creation and import, as on the list (D14) | Ignore unknown ones: a typo in the flag would import everything unclassified, and importing again creates duplicates (D16) |
+| **D38** | A hyphen is a word boundary for keywords | A hyphen joins words: "non-critical" would not be urgent, but "password-reset" and "security-related" would be missed |
 
 ### 9.5 Left to the technical plan
 Stack, structure, API contracts and status codes, file formats, concurrency control, the classification algorithm, logging, test tooling, run script.
