@@ -1,6 +1,7 @@
 """Ticket endpoints over HTTP (FR-1 to FR-4, FR-5.5 to FR-5.7, FR-9)."""
 
-from collections.abc import Callable
+import json
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -400,6 +401,7 @@ def test_openapi_documents_400_instead_of_422(client: TestClient, app: FastAPI) 
     assert documented == {
         "GET /health": {"200"},
         "POST /tickets": {"201", "400"},
+        "POST /tickets/import": {"200", "400", "413", "415"},
         "GET /tickets": {"200", "400"},
         "GET /tickets/{ticket_id}": {"200", "404"},
         "PUT /tickets/{ticket_id}": {"200", "400", "404"},
@@ -407,3 +409,116 @@ def test_openapi_documents_400_instead_of_422(client: TestClient, app: FastAPI) 
     }
     assert "HTTPValidationError" not in document["components"]["schemas"]
     assert app.openapi() == document
+
+
+# Import: statuses and the upload itself (FR-6.5, FR-6.6). The formats have their own files.
+
+MULTIPART = {"Content-Type": "multipart/form-data; boundary=X"}
+PART = 'Content-Disposition: form-data; name="{}"; filename="{}"\r\n\r\n'
+
+
+def part(name: str = "file", filename: str = "a.json", content: str = "[1]") -> str:
+    return f"--X\r\n{PART.format(name, filename)}{content}\r\n"
+
+
+@pytest.mark.parametrize(
+    ("body", "content_type"),
+    [
+        (part() + "--X--\r\n", "multipart/form-data"),
+        ("garbage", MULTIPART["Content-Type"]),
+        ("", MULTIPART["Content-Type"]),
+        (part()[:-2], MULTIPART["Content-Type"]),
+        ("--X\r\nContent-Disposition: form-data\r\n\r\n1\r\n--X--\r\n", MULTIPART["Content-Type"]),
+        (part(name="other") + "--X--\r\n", MULTIPART["Content-Type"]),
+        (part(filename="") + "--X--\r\n", MULTIPART["Content-Type"]),
+        (part() + part() + "--X--\r\n", MULTIPART["Content-Type"]),
+        (
+            part() + '--X\r\nContent-Disposition: form-data; name="note"\r\n\r\n1\r\n--X--\r\n',
+            MULTIPART["Content-Type"],
+        ),
+        (
+            '--X\r\nContent-Disposition: form-data; name="file"\r\n\r\n[1]\r\n--X--\r\n',
+            MULTIPART["Content-Type"],
+        ),
+        (part() + "--X--\r\n", "multipart/form-data; boundary=X; charset=undefined"),
+        ("[1]", "application/json"),
+        ("file=a.json", "application/x-www-form-urlencoded"),
+    ],
+    ids=[
+        "no boundary",
+        "garbage",
+        "empty",
+        "truncated",
+        "no part name",
+        "other name",
+        "no file name",
+        "two files",
+        "extra part",
+        "text part",
+        "bad charset",
+        "json body",
+        "urlencoded body",
+    ],
+)
+def test_import_without_exactly_one_file_names_the_field(
+    client: TestClient, body: str, content_type: str
+) -> None:
+    response = client.post("/tickets/import", content=body, headers={"Content-Type": content_type})
+    assert fields_of(response) == {"file"}
+    assert "Malformed JSON" not in response.text
+    assert client.get("/tickets").json() == []
+
+
+@pytest.mark.parametrize("name", ["A.CSV", "a.Json", "archive.v1.xml"])
+def test_import_accepts_the_extension_in_any_case(client: TestClient, name: str) -> None:
+    # 400 and not 415: the format is known, the content is not a file of this format.
+    response = client.post("/tickets/import", files={"file": (name, b"")})
+    assert fields_of(response) == {"file"}
+
+
+@pytest.mark.parametrize("name", ["a.txt", "csv", "a.csv.gz", "a.csv "])
+def test_import_of_an_unsupported_format_is_415(client: TestClient, name: str) -> None:
+    response = client.post("/tickets/import", files={"file": (name, b"[1]")})
+    assert response.status_code == 415
+    assert response.json() == {"error": "Unsupported format: use a .csv, .json or .xml file"}
+
+
+def test_import_accepts_exactly_5_mb_and_rejects_one_byte_more(
+    client: TestClient, payload: Payload
+) -> None:
+    content = json.dumps([payload]).encode().ljust(5 * 1024 * 1024)
+    accepted = client.post("/tickets/import", files={"file": ("a.json", content)})
+    assert accepted.json()["successful"] == 1
+    rejected = client.post("/tickets/import", files={"file": ("a.json", content + b" ")})
+    assert rejected.status_code == 413
+    assert rejected.json() == {"error": "Too large: the limit is 5 MB"}
+    assert len(client.get("/tickets").json()) == 1
+
+
+def test_too_large_is_reported_before_an_unsupported_format(client: TestClient) -> None:
+    content = b" " * (5 * 1024 * 1024 + 1)
+    assert client.post("/tickets/import", files={"file": ("a.txt", content)}).status_code == 413
+
+
+@pytest.mark.parametrize("declared", [True, False])
+@pytest.mark.parametrize(
+    ("path", "content_type"),
+    [("/tickets", JSON["Content-Type"]), ("/tickets/import", MULTIPART["Content-Type"])],
+)
+def test_a_body_over_the_limit_is_413_with_or_without_its_length(
+    client: TestClient, path: str, content_type: str, declared: bool
+) -> None:
+    def chunks() -> Iterator[bytes]:
+        yield part().encode() if "multipart" in content_type else b" "
+        yield from [b" " * 1024 * 1024] * 6
+
+    body = b"".join(chunks()) if declared else chunks()
+    response = client.post(path, content=body, headers={"Content-Type": content_type})
+    assert response.status_code == 413
+    assert response.json() == {"error": "Too large: the limit is 5 MB"}
+
+
+def test_import_is_documented_as_multipart(client: TestClient) -> None:
+    operation = client.get("/openapi.json").json()["paths"]["/tickets/import"]["post"]
+    assert set(operation["responses"]) == {"200", "400", "413", "415"}
+    assert "file" in str(operation["requestBody"]["content"]["multipart/form-data"])

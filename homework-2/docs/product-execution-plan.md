@@ -5,7 +5,7 @@
 | **Document type** | Product & Execution Plan (WHAT we build and in WHAT order) |
 | **Companion document** | [technical-implementation-plan.md](technical-implementation-plan.md) (HOW) |
 | **Requirements source** | [TASKS.md](../TASKS.md) — the requirements specification |
-| **Status** | Product scope agreed: every behaviour is a requirement or decided (D1–D31, [Section 9](#9-decisions)). D11–D22 confirmed and D23–D31 adopted from the independent plan review on 2026-11-29. |
+| **Status** | Product scope agreed: every behaviour is a requirement or decided (D1–D36, [Section 9](#9-decisions)). D11–D22 confirmed and D23–D31 adopted from the independent plan review on 2026-11-29; D32–D36 confirmed on 2026-11-30. |
 
 ---
 
@@ -135,6 +135,7 @@ Support teams receive requests from many channels. This product collects them as
 - **FR-5.7** Rejected tickets are not stored [Decided — D2].
 - **FR-5.8** Optional text (`assigned_to`, each tag, `metadata.browser`) must not be blank if supplied. `null` is accepted only for `assigned_to`, `metadata.browser` and `metadata.device_type` [Decided — D25].
 - **FR-5.9** Text that is not valid Unicode is rejected [Decided — D25].
+- **FR-5.10** A ticket has at most 50 tags, and a request or record at most 100 fields; more is one problem [Decided — D35].
 
 ### FR-6 Bulk import
 - **FR-6.1** A client can import one CSV, JSON or XML file [Req].
@@ -146,6 +147,9 @@ Support teams receive requests from many channels. This product collects them as
 - **FR-6.7** Classification can run on import when asked for [Decided — D5].
 - **FR-6.8** Importing the same file twice creates the tickets twice [Decided — D16].
 - **FR-6.9** A CSV file whose header lacks a required column, or has an unknown or duplicate one, is malformed as a whole. Messages never repeat file content [Decided — D31].
+- **FR-6.10** A file with more than 10,000 records [Decided — D32], or with more than 100,000 problems in its records [Decided — D36], is rejected as a whole, like a malformed one.
+- **FR-6.11** XML is read strictly: a repeated field, an attribute or an unexpected nested element makes the record fail; a namespace, or nesting deeper than 100 levels, makes the file malformed [Decided — D33].
+- **FR-6.12** In CSV and XML, a value that is empty or only whitespace counts as not supplied, and empty pieces of a tag list are skipped. A blank unknown XML field is still unknown [Decided — D34].
 
 ### FR-7 Classification
 - **FR-7.1** A client can classify an existing ticket. The result has category, priority, confidence (0–1), reasoning and keywords found [Req], and is applied to the ticket [Decided — D6].
@@ -390,5 +394,14 @@ Phase 0 Foundation
 | **D30** | No display names or reserved email domains | Display names were silently dropped by the validator |
 | **D31** | Problems with the CSV header reject the file | Otherwise every record fails, with personal data in the messages |
 
-### 9.4 Left to the technical plan
+### 9.4 Decisions confirmed on 2026-11-30
+| ID | Decision | Rejected alternative |
+|---|---|---|
+| **D32** | At most 10,000 records per import | No limit: a 5 MB file can hold 2.5 million failing records, and the report would take hundreds of megabytes; or reporting only the first 1000 failures |
+| **D33** | Strict XML structure and nesting | Keep the last of repeated values and ignore attributes: data would be lost silently |
+| **D34** | Blank CSV and XML values are not supplied | Fail the record, as the API does for blank optional text |
+| **D35** | At most 50 tags, and 100 fields per request or record | No limit: one 5 MB record with 1.7 million invalid tags gave a 130 MB answer and took 920 MB of memory |
+| **D36** | At most 100,000 reported problems per import | Only D32 and D35: together they still allowed a 65 MB report and 940 MB of memory |
+
+### 9.5 Left to the technical plan
 Stack, structure, API contracts and status codes, file formats, concurrency control, the classification algorithm, logging, test tooling, run script.

@@ -2,16 +2,21 @@
 
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from httpx import Response
 
 from ticket_system.app import create_app
 from ticket_system.config import Config
 
 Payload = dict[str, Any]
+Upload = Callable[..., Response]
+
+FIXTURES = Path(__file__).parent / "fixtures"
 
 
 class FakeClock:
@@ -71,3 +76,45 @@ def create(client: TestClient, payload: Payload) -> Callable[..., Payload]:
         return response.json()
 
     return _create
+
+
+def fixture_bytes(name: str) -> bytes:
+    return (FIXTURES / name).read_bytes()
+
+
+def file_problem(response: Response) -> str:
+    """The messages of a file rejected as a whole; it always names the field `file`."""
+    assert response.status_code == 400, response.text
+    body = response.json()
+    assert body["error"] == "Validation failed"
+    assert {detail["field"] for detail in body["details"]} == {"file"}
+    return "; ".join(detail["message"] for detail in body["details"])
+
+
+def failures(response: Response) -> dict[int, set[str]]:
+    """Fields of every failed record by its number; the counts must agree."""
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["total"] == body["successful"] + body["failed"]
+    assert body["failed"] == len(body["errors"])
+    return {
+        error["record"]: {detail["field"] for detail in error["details"]}
+        for error in body["errors"]
+    }
+
+
+@pytest.fixture
+def upload(client: TestClient) -> Upload:
+    """Import a file over HTTP."""
+
+    def _upload(name: str, content: bytes | str) -> Response:
+        data = content.encode() if isinstance(content, str) else content
+        return client.post("/tickets/import", files={"file": (name, data)})
+
+    return _upload
+
+
+@pytest.fixture
+def stored(client: TestClient) -> Callable[[], list[Payload]]:
+    """Every stored ticket, oldest first."""
+    return lambda: client.get("/tickets").json()[::-1]

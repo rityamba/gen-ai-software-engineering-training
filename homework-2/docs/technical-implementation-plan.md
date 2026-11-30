@@ -76,6 +76,7 @@ homework-2/
 ├── src/ticket_system/
 │   ├── app.py              # create_app()
 │   ├── config.py           # the only module that reads environment variables
+│   ├── details.py          # error details, shared by handlers and import
 │   ├── errors.py           # error contract and handlers
 │   ├── openapi.py          # documents 400 instead of 422
 │   ├── logs.py             # log handler on stderr
@@ -168,7 +169,8 @@ Multipart, one part named `file`.
 | Case | Status |
 |---|---|
 | Processed, whatever the counts | 200 |
-| Malformed, no records, not UTF-8, missing file part | 400, `details[].field` = `file` |
+| Malformed, no records, more than 10,000 records or 100,000 problems, not UTF-8 | 400, `details[].field` = `file` |
+| Body that is not multipart, broken multipart, or anything but exactly one named file in `file` | 400, `details[].field` = `file` |
 | File over 5 × 1024² bytes (checked first) | 413 |
 | Extension not `.csv`, `.json` or `.xml`, in any case | 415 |
 
@@ -212,17 +214,17 @@ All files are UTF-8, with or without BOM; this is checked before parsing.
 
 | Format | Shape |
 |---|---|
-| CSV | Header row with ticket field names. `tags` separated by `;`. Metadata in columns `source`, `browser`, `device_type`. Empty cells count as not supplied. |
+| CSV | Header row with ticket field names. `tags` separated by `;`, empty pieces skipped. Metadata in columns `source`, `browser`, `device_type`. Blank cells count as not supplied; blank lines are skipped. Spaces around column names are ignored. |
 | JSON | An array of tickets |
-| XML | `<tickets><ticket>…</ticket></tickets>`; fields as elements, `<tags><tag>…</tag></tags>`, `<metadata><source>…</source></metadata>`. Empty elements count as not supplied. |
+| XML | `<tickets><ticket>…</ticket></tickets>`; fields as elements, `<tags><tag>…</tag></tags>`, `<metadata><source>…</source></metadata>`. Blank elements count as not supplied. |
 
-A CSV row with more cells than the header is a failed record, not a failed file; missing cells count as not supplied. A JSON element or XML child that is not a ticket is a failed record. Each parser turns every failure below into `ParseError` (400), and there is a test for each:
+A CSV row with more cells than the header is a failed record, not a failed file; missing cells count as not supplied. A JSON element or XML child that is not a ticket is a failed record, and so is an XML ticket with a repeated field, an attribute, stray text or an unexpected nested element (D33). The problems of its other fields are reported too. A problem with the record as a whole has the field `record`; other fields have the names of the API, so a bad CSV `source` is `metadata.source`. Each parser turns every failure below into `ParseError` (400), and there is a test for each:
 
 | Parser | Settings | Failures |
 |---|---|---|
-| CSV | `strict=True`; header checked (FR-6.9) | `csv.Error` (including an unclosed quote and an oversized field), missing, unknown or duplicate columns |
-| JSON | `parse_constant` rejects `NaN` and `Infinity` | `ValueError` (covers `JSONDecodeError` and oversized integers), `RecursionError`, top level not an array |
-| XML | `forbid_dtd=True`; a declared encoding other than UTF-8 is rejected | `ParseError`, `DefusedXmlException`, `LookupError`, `ValueError`, wrong root element |
+| CSV | `strict=True`; header checked (FR-6.9) | `csv.Error` (including an unclosed quote and an oversized field), missing, unknown or duplicate columns, over 10,000 records |
+| JSON | `parse_constant` rejects `NaN` and `Infinity` | `ValueError` (covers `JSONDecodeError` and oversized integers), `RecursionError`, top level not an array, over 10,000 records |
+| XML | `forbid_dtd=True`; a declared encoding other than UTF-8 is rejected | `ParseError`, `DefusedXmlException`, `LookupError`, `ValueError`, wrong root element, attributes or text in the root, over 100 levels, over 10,000 records, a namespace (its URI would be copied into every name) |
 
 ---
 
@@ -272,7 +274,7 @@ The lists live only in `services/keywords.py`, variants included. The classifier
 |---|---|
 | XML entity attacks | defusedxml, DTDs forbidden (AD-6) |
 | Oversized request | Body limit in middleware for every request, exact file check (§5.1) |
-| Hostile JSON or XML | §6 |
+| Hostile JSON or XML | §6; limits on records (D32), tags and fields (D35), problems (D36) |
 | Script injection | React escaping; JSON responses |
 | Unknown or server-owned fields | `extra="forbid"` |
 | Personal data in logs | Log ticket id, categories, priority, confidence, source and keywords; never email, name, subject or description |
@@ -339,7 +341,7 @@ Each benchmark warms up and compares the median of at least 20 measurements (5 f
 
 ### AD-7 Parsers return raw records; models validate — Accepted
 - **Why:** one set of rules for API and import (FR-6.2).
-- **Boundary:** a problem with the file's structure is a `ParseError`; a problem with one record is a record error. A parser yields, per record, either raw data or a record error (extra cells, not an object).
+- **Boundary:** a problem with the file's structure is a `ParseError`; a problem with one record is a record error. A parser yields, per record, raw data, or a record error (extra cells, not an object), which for XML also carries the fields that could be read.
 
 ### AD-8 Keyword rules as data — Accepted
 - **Why:** rules change without touching the algorithm, and tests iterate over them.
@@ -427,9 +429,9 @@ Claude Code checks all of them against the code.
 | FR-3.1–3.6 | T1.3, T1.4 | `test_ticket_api` |
 | FR-3.7 | T1.2, T5.1 | `test_integration` |
 | FR-4.1, 4.2 | T1.4 | `test_ticket_api` |
-| FR-5.1–5.6, 5.8, 5.9 | T1.1 | `test_ticket_model` |
+| FR-5.1–5.6, 5.8–5.10 | T1.1 | `test_ticket_model` |
 | FR-5.7 | T1.4 | `test_ticket_api` |
-| FR-6.1–6.5, 6.9 | T2.1–T2.3 | `test_import_*` |
+| FR-6.1–6.5, 6.9–6.12 | T2.1–T2.3 | `test_import_*` |
 | FR-6.6 | T2.3 | `test_ticket_api` |
 | FR-6.7 | T3.3 | `test_integration` |
 | FR-6.8 | T2.2, T2.5 | `test_import_csv` |

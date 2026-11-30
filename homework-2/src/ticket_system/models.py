@@ -2,11 +2,18 @@
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from email_validator import EmailNotValidError, validate_email
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    model_validator,
+)
 from pydantic_core import PydanticCustomError
 
 
@@ -64,11 +71,26 @@ def check_email(value: str) -> str:
     return value
 
 
+# Every rejected tag or field is reported, so their number has to be limited (D35).
+MAX_TAGS = 50
+MAX_FIELDS = 100
+TOO_MANY_TAGS = f"Must have at most {MAX_TAGS} tags"
+TOO_MANY_FIELDS = f"Must have at most {MAX_FIELDS} fields"
+
+
+def check_tag_count(value: Any) -> Any:
+    """Runs before the tags are checked; max_length alone would report every invalid tag first."""
+    if isinstance(value, list | tuple) and len(value) > MAX_TAGS:
+        raise PydanticCustomError("too_many_tags", TOO_MANY_TAGS)
+    return value
+
+
 # Lengths are counted after Model's str_strip_whitespace has removed surrounding whitespace (D17).
 Text = Annotated[str, Field(min_length=1)]
 Subject = Annotated[str, Field(min_length=1, max_length=200)]
 Description = Annotated[str, Field(min_length=10, max_length=2000)]
 Email = Annotated[str, AfterValidator(check_email)]
+Tags = Annotated[tuple[Text, ...], Field(max_length=MAX_TAGS), BeforeValidator(check_tag_count)]
 
 
 class Model(BaseModel):
@@ -80,13 +102,24 @@ class Model(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, frozen=True)
 
 
-class Metadata(Model):
+class InputModel(Model):
+    """Supplied by a client."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def check_field_count(cls, data: Any) -> Any:
+        if isinstance(data, dict) and len(data) > MAX_FIELDS:
+            raise PydanticCustomError("too_many_fields", TOO_MANY_FIELDS)
+        return data
+
+
+class Metadata(InputModel):
     source: Source = Source.API
     browser: Text | None = None
     device_type: DeviceType | None = None
 
 
-class TicketFields(Model):
+class TicketFields(InputModel):
     """Editable fields with the same rules on creation and update."""
 
     customer_id: Text
@@ -95,7 +128,7 @@ class TicketFields(Model):
     subject: Subject
     description: Description
     assigned_to: Text | None = None
-    tags: tuple[Text, ...] = ()
+    tags: Tags = ()
     metadata: Metadata = Metadata()
 
 

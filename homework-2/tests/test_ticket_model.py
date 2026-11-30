@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from ticket_system.models import Metadata, Ticket, TicketCreate, TicketUpdate
+from ticket_system.models import MAX_FIELDS, MAX_TAGS, Metadata, Ticket, TicketCreate, TicketUpdate
 
 Payload = dict[str, Any]
 
@@ -212,3 +212,18 @@ def test_stored_ticket_is_deeply_immutable(update_payload: Payload) -> None:
     with pytest.raises(ValidationError):
         ticket.metadata.browser = "changed"
     assert isinstance(ticket.tags, tuple)
+
+
+def test_tags_at_the_limit_are_valid_and_one_more_is_one_problem(payload: Payload) -> None:
+    ticket = TicketCreate.model_validate(payload | {"tags": ["x"] * MAX_TAGS})
+    assert len(ticket.tags) == MAX_TAGS
+    for tag in ("x", 1):
+        assert invalid_fields(TicketCreate, payload | {"tags": [tag] * (MAX_TAGS + 1)}) == {"tags"}
+
+
+def test_more_fields_than_the_limit_are_one_problem(payload: Payload) -> None:
+    extra = {f"x{number}": 1 for number in range(MAX_FIELDS - len(payload))}
+    assert invalid_fields(TicketCreate, payload | extra) == set(extra)
+    assert invalid_fields(TicketCreate, payload | extra | {"one_more": 1}) == {""}
+    many = {f"x{number}": 1 for number in range(MAX_FIELDS + 1)}
+    assert invalid_fields(TicketCreate, payload | {"metadata": many}) == {"metadata"}

@@ -1,0 +1,335 @@
+[
+  {
+    "customer_id": "CUST-1050",
+    "customer_email": "anna.novak.50@example.com",
+    "customer_name": "Anna Novak",
+    "subject": "Minor typo on the welcome page (account 1050)",
+    "description": "There is a cosmetic mistake in the second paragraph of the page.",
+    "category": "other",
+    "priority": "low",
+    "status": "in_progress",
+    "tags": [
+      "vip"
+    ],
+    "metadata": {
+      "source": "email",
+      "browser": "Safari 18"
+    }
+  },
+  {
+    "customer_id": "CUST-1051",
+    "customer_email": "ben.carter.51@example.com",
+    "customer_name": "Ben Carter",
+    "subject": "Opening hours (account 1051)",
+    "description": "What are your opening hours during the holidays?",
+    "category": "other",
+    "priority": "medium",
+    "status": "waiting_customer",
+    "assigned_to": "agent-3",
+    "metadata": {
+      "source": "web_form",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "CUST-1052",
+    "customer_email": "carla.diaz.52@example.com",
+    "customer_name": "Carla Díaz",
+    "subject": "Thank you (account 1052)",
+    "description": "Your colleague solved everything in five minutes, thank you very much.",
+    "status": "resolved",
+    "assigned_to": "agent-1",
+    "tags": [
+      "export",
+      "urgent-reply"
+    ],
+    "metadata": {
+      "source": "chat",
+      "browser": "Firefox 130",
+      "device_type": "mobile"
+    }
+  },
+  {
+    "customer_id": "CUST-1053",
+    "customer_email": "david.kim.53@example.com",
+    "customer_name": "David Kim",
+    "subject": "Security question about sharing (account 1053)",
+    "description": "Is there a security document about how files are shared?",
+    "status": "closed",
+    "assigned_to": "agent-2",
+    "tags": [
+      "holiday"
+    ],
+    "metadata": {
+      "source": "phone",
+      "browser": "Chrome 129",
+      "device_type": "tablet"
+    }
+  },
+  {
+    "customer_id": "CUST-1054",
+    "customer_email": "emma.larsen.54@example.com",
+    "customer_name": "Emma Larsen",
+    "subject": "Cannot log in to my account (account 1054)",
+    "description": "I can't access my account since this morning. The login page says my password is wrong.",
+    "category": "account_access",
+    "priority": "urgent",
+    "status": "new",
+    "metadata": {
+      "source": "api",
+      "browser": "Safari 18"
+    }
+  },
+  {
+    "customer_id": "CUST-1055",
+    "customer_email": "farid.aziz.55@example.com",
+    "customer_name": "Farid Aziz",
+    "subject": "2FA code never arrives (account 1055)",
+    "description": "The two-factor code is not delivered to my phone, so I am locked out.",
+    "category": "account_access",
+    "priority": "high",
+    "status": "new",
+    "assigned_to": "agent-3",
+    "tags": [
+      "vip"
+    ],
+    "metadata": {
+      "source": "email",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "CUST-1056",
+    "customer_email": "grace.obi.56@example.com",
+    "customer_name": "Grace Obi",
+    "subject": "Password reset link expired (account 1056)",
+    "description": "The password reset link in the email stops working after one minute.",
+    "status": "in_progress",
+    "assigned_to": "agent-1",
+    "metadata": {
+      "source": "web_form",
+      "browser": "Firefox 130",
+      "device_type": "mobile"
+    }
+  },
+  {
+    "customer_id": "CUST-1057",
+    "customer_email": "hugo.martin.57@example.com",
+    "customer_name": "Hugo Martin",
+    "subject": "Charged twice in March (account 1057)",
+    "description": "My card was charged twice for the same invoice. Please refund one payment.",
+    "category": "billing_question",
+    "priority": "high",
+    "status": "waiting_customer",
+    "assigned_to": "agent-2",
+    "tags": [
+      "export",
+      "urgent-reply"
+    ],
+    "metadata": {
+      "source": "chat",
+      "browser": "Chrome 129",
+      "device_type": "tablet"
+    }
+  },
+  {
+    "customer_id": "CUST-1058",
+    "customer_email": "ines.rossi.58@example.com",
+    "customer_name": "Ines Rossi",
+    "subject": "Invoice address is wrong (account 1058)",
+    "description": "The invoice shows our old address. Can you send a corrected one?",
+    "category": "billing_question",
+    "priority": "low",
+    "status": "resolved",
+    "tags": [
+      "holiday"
+    ],
+    "metadata": {
+      "source": "phone",
+      "browser": "Safari 18"
+    }
+  },
+  {
+    "customer_id": "CUST-1059",
+    "customer_email": "jan.kowalski.59@example.com",
+    "customer_name": "Jan Kowalski",
+    "subject": "Question about the subscription (account 1059)",
+    "description": "When does our subscription renew, and can we switch to yearly billing?",
+    "status": "closed",
+    "assigned_to": "agent-3",
+    "metadata": {
+      "source": "api",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "CUST-1060",
+    "customer_email": "anna.novak.60@example.com",
+    "customer_name": "Anna Novak",
+    "subject": "App crashes on export (account 1060)",
+    "description": "The app crashes with an error every time I export a report.",
+    "category": "technical_issue",
+    "priority": "high",
+    "status": "new",
+    "assigned_to": "agent-1",
+    "tags": [
+      "vip"
+    ],
+    "metadata": {
+      "source": "email",
+      "browser": "Firefox 130",
+      "device_type": "mobile"
+    }
+  },
+  {
+    "customer_id": "CUST-1061",
+    "customer_email": "ben.carter.61@example.com",
+    "customer_name": "Ben Carter",
+    "subject": "Dashboard times out (account 1061)",
+    "description": "The dashboard shows a timeout after thirty seconds. Production down for our team.",
+    "category": "technical_issue",
+    "priority": "urgent",
+    "status": "new",
+    "assigned_to": "agent-2",
+    "metadata": {
+      "source": "web_form",
+      "browser": "Chrome 129",
+      "device_type": "tablet"
+    }
+  },
+  {
+    "customer_id": "CUST-1062",
+    "customer_email": "carla.diaz.62@example.com",
+    "customer_name": "Carla Díaz",
+    "subject": "Search is not working (account 1062)",
+    "description": "Search returns no results, even for words I can see on the page.",
+    "status": "in_progress",
+    "tags": [
+      "export",
+      "urgent-reply"
+    ],
+    "metadata": {
+      "source": "chat",
+      "browser": "Safari 18"
+    }
+  },
+  {
+    "customer_id": "CUST-1063",
+    "customer_email": "david.kim.63@example.com",
+    "customer_name": "David Kim",
+    "subject": "Please add a dark theme (account 1063)",
+    "description": "A dark theme would be nice for people who work at night.",
+    "category": "feature_request",
+    "priority": "low",
+    "status": "waiting_customer",
+    "assigned_to": "agent-3",
+    "tags": [
+      "holiday"
+    ],
+    "metadata": {
+      "source": "phone",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "CUST-1064",
+    "customer_email": "emma.larsen.64@example.com",
+    "customer_name": "Emma Larsen",
+    "subject": "Suggestion: keyboard shortcuts (account 1064)",
+    "description": "It would be great to open a ticket with one key.",
+    "category": "feature_request",
+    "priority": "low",
+    "status": "resolved",
+    "assigned_to": "agent-1",
+    "metadata": {
+      "source": "api",
+      "browser": "Firefox 130",
+      "device_type": "mobile"
+    }
+  },
+  {
+    "customer_id": "CUST-1065",
+    "customer_email": "farid.aziz.65@example.com",
+    "customer_name": "Farid Aziz",
+    "subject": "Export to spreadsheet (account 1065)",
+    "description": "Feature request: export the filtered list as a spreadsheet.",
+    "status": "closed",
+    "assigned_to": "agent-2",
+    "tags": [
+      "vip"
+    ],
+    "metadata": {
+      "source": "email",
+      "browser": "Chrome 129",
+      "device_type": "tablet"
+    }
+  },
+  {
+    "customer_id": "CUST-1066",
+    "customer_email": "grace.obi.66@example.com",
+    "customer_name": "Grace Obi",
+    "subject": "Total is wrong after a discount (account 1066)",
+    "description": "Bug. Steps to reproduce: 1. add an item, 2. apply a discount. Expected result: 90. Actual result: 100.",
+    "category": "bug_report",
+    "priority": "medium",
+    "status": "new",
+    "metadata": {
+      "source": "web_form",
+      "browser": "Safari 18"
+    }
+  },
+  {
+    "customer_id": "CUST-1067",
+    "customer_email": "hugo.martin.67@example.com",
+    "customer_name": "Hugo Martin",
+    "subject": "Date picker skips a day (account 1067)",
+    "description": "A reproducible bug: pick 31 March and the form saves 30 March. Expected behavior: 31 March.",
+    "category": "bug_report",
+    "priority": "medium",
+    "status": "new",
+    "assigned_to": "agent-3",
+    "tags": [
+      "export",
+      "urgent-reply"
+    ],
+    "metadata": {
+      "source": "chat",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "CUST-1068",
+    "customer_email": "ines.rossi.68@example.com",
+    "customer_name": "Ines Rossi",
+    "subject": "Minor typo on the welcome page (account 1068)",
+    "description": "There is a cosmetic mistake in the second paragraph of the page.",
+    "category": "other",
+    "priority": "low",
+    "status": "in_progress",
+    "assigned_to": "agent-1",
+    "tags": [
+      "holiday"
+    ],
+    "metadata": {
+      "source": "phone",
+      "browser": "Firefox 130",
+      "device_type": "mobile"
+    }
+  },
+  {
+    "customer_id": "CUST-1069",
+    "customer_email": "jan.kowalski.69@example.com",
+    "customer_name": "Jan Kowalski",
+    "subject": "Opening hours (account 1069)",
+    "description": "What are your opening hours during the holidays?",
+    "category": "other",
+    "priority": "medium",
+    "status": "waiting_customer",
+    "assigned_to": "agent-2",
+    "metadata": {
+      "source": "api",
+      "browser": "Chrome 129",
+      "device_type": "tablet"
+    }
+  }
+]

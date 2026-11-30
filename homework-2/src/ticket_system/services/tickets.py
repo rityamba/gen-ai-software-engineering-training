@@ -1,6 +1,6 @@
 """Ticket rules: server-owned fields, dates and the resolution time (FR-1 to FR-4)."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -23,16 +23,23 @@ class TicketService:
         self._clock = clock
 
     def create(self, data: TicketCreate) -> Ticket:
+        ticket = self._new(data)
+        self._store.add(ticket)
+        return ticket
+
+    def create_many(self, records: Iterable[TicketCreate]) -> None:
+        """Store all tickets at once, or none if one of them fails."""
+        self._store.add_many([self._new(data) for data in records])
+
+    def _new(self, data: TicketCreate) -> Ticket:
         now = self._clock()
-        ticket = Ticket(
+        return Ticket(
             **data.model_dump(),
             id=uuid4(),
             created_at=now,
             updated_at=now,
             resolved_at=now if data.status in RESOLVED_STATUSES else None,
         )
-        self._store.add(ticket)
-        return ticket
 
     def list(self, filters: TicketFilters) -> list[Ticket]:
         wanted = filters.model_dump(exclude_none=True)

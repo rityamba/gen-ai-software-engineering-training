@@ -1,0 +1,5 @@
+customer_id,customer_email,customer_name,subject,description,category,priority,status,assigned_to,tags,source,browser,device_type
+CUST-1000,anna.novak.0@example.com,Anna Novak,Cannot log in to my account,I can't access my account since this morning. The login page says my password is wrong.,account_access,urgent,new,agent-1,vip,email,Firefox 130,mobile
+CUST-1001,not-an-email,Ben Carter,2FA code never arrives,short,account_access,high,new,agent-2,,web_form,Chrome 129,tablet
+CUST-1002,carla.diaz.2@example.com,Carla Díaz,Password reset link expired,The password reset link in the email stops working after one minute.,,,in_progress,,export;urgent-reply,chat,Safari 18,
+CUST-1003,david.kim.3@example.com,David Kim,Charged twice in March,My card was charged twice for the same invoice. Please refund one payment.,billing_question,soon,waiting_customer,agent-3,holiday,fax,,

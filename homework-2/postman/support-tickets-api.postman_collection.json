@@ -525,6 +525,48 @@
               }
             }
           ]
+        },
+        {
+          "name": "Too many tags",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"customer_id\":\"{{customerId}}\",\"customer_email\":\"jo@example.com\",\"customer_name\":\"Jo Smith\",\"subject\":\"Cannot print\",\"description\":\"The printer stays silent.\",\"tags\":[\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"One problem\", () => pm.expect(pm.response.json()).to.eql({ error: \"Validation failed\", details: [{ field: \"tags\", message: \"Must have at most 50 tags\" }] }));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1612,6 +1654,558 @@
                 "exec": [
                   "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
                   "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Ticket not found\" }));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Import",
+      "description": "Bulk import. The multipart bodies are written out, so no local files are needed.",
+      "item": [
+        {
+          "name": "CSV",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.csv\"\r\n\r\ncustomer_id,customer_email,customer_name,subject,description,tags,source\n{{customerId}},jo@example.com,Jo Smith,Cannot print,The printer stays silent.,vip;printer,phone\n{{customerId}},jo@example.com,Jo Smith,Cannot print,The printer stays silent.,,\n\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Every record is imported\", () => pm.expect(pm.response.json()).to.eql({ total: 2, successful: 2, failed: 0, errors: [] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JSON, extension in capitals",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"TICKETS.JSON\"\r\n\r\n[{\"customer_id\":\"{{customerId}}\",\"customer_email\":\"jo@example.com\",\"customer_name\":\"Jo Smith\",\"subject\":\"Cannot print\",\"description\":\"The printer stays silent.\"}]\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Every record is imported\", () => pm.expect(pm.response.json()).to.eql({ total: 1, successful: 1, failed: 0, errors: [] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "XML",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.xml\"\r\n\r\n<tickets><ticket><customer_id>{{customerId}}</customer_id><customer_email>jo@example.com</customer_email><customer_name>Jo Smith</customer_name><subject>Cannot print</subject><description>The printer stays silent.</description><tags><tag>vip</tag></tags><metadata><source>chat</source></metadata></ticket></tickets>\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Every record is imported\", () => pm.expect(pm.response.json()).to.eql({ total: 1, successful: 1, failed: 0, errors: [] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Partial success",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"mixed.csv\"\r\n\r\ncustomer_id,customer_email,customer_name,subject,description\n{{customerId}},jo@example.com,Jo Smith,Cannot print,The printer stays silent.\n{{customerId}},private,Jo Smith,Cannot print,short\n\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Counts and the failed record\", () => {",
+                  "  pm.expect([body.total, body.successful, body.failed]).to.eql([2, 1, 1]);",
+                  "  pm.expect(body.errors[0].record).to.eql(2);",
+                  "  pm.expect(body.errors[0].details.map((d) => d.field)).to.have.members(['customer_email', 'description']);",
+                  "});",
+                  "pm.test(\"Rejected values are not echoed\", () => pm.expect(pm.response.text()).to.not.include('private'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed JSON file",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.json\"\r\n\r\n[{\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/Malformed JSON/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong CSV header",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.csv\"\r\n\r\ncustomer_id,customer_name,subject,description\n1,2,3,4\n\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/Missing column: customer_email/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "XML with a DTD",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.xml\"\r\n\r\n<!DOCTYPE tickets><tickets><ticket/></tickets>\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/DTD/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "XML with a namespace",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.xml\"\r\n\r\n<tickets xmlns=\"x\"><ticket/></tickets>\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/namespaces/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No records",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.json\"\r\n\r\n[]\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/no records/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing file part",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"other\"; filename=\"tickets.json\"\r\n\r\n[]\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/part called file/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Body is not multipart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/part called file/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unsupported format",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.txt\"\r\n\r\nx\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 415\", () => pm.response.to.have.status(415));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Unsupported format: use a .csv, .json or .xml file\" }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Too large",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "description": "The body is generated, so the collection stays small.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{largeBody}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('largeBody', 'x'.repeat(6 * 1024 * 1024));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 413\", () => pm.response.to.have.status(413));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Too large: the limit is 5 MB\" }));",
+                  "pm.variables.unset('largeBody');"
                 ]
               }
             }
