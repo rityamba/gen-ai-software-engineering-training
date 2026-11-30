@@ -1,13 +1,18 @@
 """Validation rules, defaults and immutability of the models (FR-1.4, FR-5)."""
 
+import json
 from typing import Any
 
 import pytest
+from conftest import fixture_bytes
 from pydantic import BaseModel, ValidationError
 
 from ticket_system.models import MAX_FIELDS, MAX_TAGS, Metadata, Ticket, TicketCreate, TicketUpdate
 
 Payload = dict[str, Any]
+
+# Shared with the tests of the UI (§8).
+EMAILS = json.loads(fixture_bytes("email_cases.json"))
 
 SERVER_OWNED = {"id", "created_at", "updated_at", "resolved_at", "classification"}
 
@@ -79,32 +84,13 @@ def test_length_is_counted_after_trimming(payload: Payload) -> None:
     }
 
 
-@pytest.mark.parametrize(
-    "email",
-    ["jo@example.com", "Jo.Smith+tag@Mail.EXAMPLE.com", "jo@bücher.de", "o'neil@example.co.uk"],
-)
+@pytest.mark.parametrize("email", EMAILS["valid"])
 def test_valid_email_is_kept_as_sent(payload: Payload, email: str) -> None:
     ticket = TicketCreate.model_validate(payload | {"customer_email": email})
     assert ticket.customer_email == email
 
 
-@pytest.mark.parametrize(
-    "email",
-    [
-        "",
-        "jo",
-        "jo@",
-        "@example.com",
-        "jo@localhost",
-        "jo smith@example.com",
-        "jo@example.com, al@example.com",
-        "Jo <jo@example.com>",
-        "<jo@example.com>",
-        "jo@example.test",
-        "jo@corp.local",
-        "a" * 250 + "@example.com",
-    ],
-)
+@pytest.mark.parametrize("email", EMAILS["invalid"])
 def test_invalid_email(payload: Payload, email: str) -> None:
     assert invalid_fields(TicketCreate, payload | {"customer_email": email}) == {"customer_email"}
 

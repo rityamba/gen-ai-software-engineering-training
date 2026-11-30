@@ -83,21 +83,28 @@ homework-2/
 │   ├── limits.py           # request body limit (middleware)
 │   ├── models.py           # enums, TicketCreate, TicketUpdate, Ticket, Suggestion, Classification
 │   ├── store.py            # TicketStore
-│   ├── routes/             # health.py, tickets.py, imports.py, query.py (strict parameters)
+│   ├── routes/             # health.py, tickets.py, imports.py, query.py (strict parameters), ui.py
 │   ├── services/           # tickets.py, importer.py, classifier.py, keywords.py, decisions.py
 │   └── parsers/            # base.py (ParseError), csv_parser.py, json_parser.py, xml_parser.py
-├── frontend/src/
-│   ├── api/client.js       # the only module that calls fetch
-│   ├── validation.js       # rules matching FR-5; shares email cases with pytest
-│   ├── components/         # TicketList, Filters, TicketForm, TicketDetails,
-│   │                       # ImportPanel, ClassificationResult, Notification
-│   └── App.jsx
+├── frontend/               # Vite project; dist/ is the build (not in git)
+│   └── src/
+│       ├── App.jsx         # views, filters, notices, unsaved changes
+│       ├── api/client.js   # the only module that calls fetch
+│       ├── validation.js   # rules matching FR-5; shares email cases with pytest
+│       ├── ticketForm.js   # ticket ↔ form values ↔ request body
+│       ├── hooks.js        # loading data
+│       ├── options.js      # enum values and labels
+│       ├── components/     # TicketList, Filters, TicketForm, TicketDetails, ImportPanel,
+│       │                   # ClassificationResult, Notification and shared parts
+│       └── test/           # Vitest setup and API stub; tests are next to the code
 ├── tests/
 │   ├── conftest.py         # app, client and payload fixtures
 │   ├── test_app.py         # Phase 0
 │   ├── test_store.py       # store order and locking
+│   ├── test_ui.py          # serving the build
 │   ├── test_*.py           # the 8 files named in TASKS.md
-│   └── fixtures/           # sample_tickets.{csv,json,xml}, invalid/
+│   └── fixtures/           # sample_tickets.{csv,json,xml}, invalid/,
+│                           # email_cases.json (also read by Vitest)
 ├── demo/                   # run.sh, seed script, sample-requests.http
 ├── postman/
 └── docs/                   # plans, ui-checklist.md (manual UI checks), memory notes
@@ -262,7 +269,11 @@ The lists live only in `services/keywords.py`, variants included. The classifier
 - State lives in `App` and hooks; no state library and no router (views are component state).
 - `api/client.js` turns every failure, including an unreachable server, into one error shape.
 - `validation.js` mirrors FR-5; the server remains the authority, and its field errors are shown next to the fields.
-- `GET /` returns `index.html` and `/assets` serves the built files. Nothing is mounted at `/`: that would turn 405 into 404, unknown `POST`s into 405, and report a wrong `Allow`. If `frontend/dist` is missing, the API still works. Development uses a Vite proxy for `/tickets` and `/health` (AD-5).
+- The server counts characters, not UTF-16 units, and trims Unicode white space; `validation.js` does the same. It must never be stricter than the server: details of international domains are left to the server. Size and extension of an import file are checked before the upload, because a 413 sent during an upload can reach the browser as a broken connection.
+- The email field is a text field: browsers rewrite the domain typed into `type="email"` (D30).
+- The answer to an outdated request is ignored. A save or delete that ends after the agent has left the view is reported, but does not change the view. A failed write warns that it may have been completed.
+- A notice stays in sight while scrolling; a new view gets the focus; dialogs are native `<dialog>`s.
+- `GET /` returns `index.html` (`no-cache`) and `GET /assets/…` the built files (`immutable`; their names contain a hash), as plain routes in `routes/ui.py`. Nothing is mounted at `/`: that would turn 405 into 404, unknown `POST`s into 405, and report a wrong `Allow`. If `frontend/dist` is missing at start-up, the API still works and `/` is an unknown route. Development uses a Vite proxy for `/tickets` and `/health` (AD-5).
 - Layout: a table on wide screens, cards below 640 px.
 - A create form sends category and priority only if chosen, `metadata.source: web_form`, and an `auto_classify` checkbox. An edit form keeps the existing source and never sends server-owned fields.
 - React escapes all ticket text; no raw HTML is inserted.
@@ -300,6 +311,7 @@ Uvicorn adds no handler for application loggers, so `logs.py` adds one `StreamHa
 | `test_integration` | 5 | Lifecycle, import with classification, 20+ simultaneous creates, simultaneous updates of one ticket, classification against update, combined filters |
 | `test_performance` | 5 | Thresholds below |
 | `test_app` | — | Phase 0 |
+| `test_ui` | — | Serving the build: 404, 405 and `Allow` with and without it |
 
 Coverage gates: backend `fail_under = 86`, branches included; UI 86% of lines in Vitest. A store test with a delay inside `fn` must fail without the lock. Concurrency tests use threads with an HTTP client against the app.
 
@@ -437,13 +449,13 @@ Claude Code checks all of them against the code.
 | FR-6.7 | T3.3 | `test_integration` |
 | FR-6.8 | T2.2, T2.5 | `test_import_csv` |
 | FR-7.1–7.10 | T3.1–T3.4 | `test_categorization` |
-| FR-8.1–8.6, 8.8–8.10 | T4.1–T4.5 | Vitest |
+| FR-8.1–8.6, 8.8–8.11 | T4.1–T4.5 | Vitest |
 | FR-8.7 | T4.5 | `docs/ui-checklist.md` |
 | FR-9.1 | T1.4, T2.3 | `test_ticket_api` |
-| FR-9.2, 9.3 | T0.3, T4.6 | `test_app` |
+| FR-9.2, 9.3 | T0.3, T4.6 | `test_app`, `test_ui` |
 | FR-9.4 | T1.4 | `test_ticket_api` |
 | FR-10.1 | T0.2 | `test_app` |
 | FR-10.2 | T5.4 | Manual run of UF-6 |
 
 ## 13. Known limitations to document
-Data lost on restart; one process only; last write wins; no authentication, rate limiting or pagination; no duplicate detection; historical dates are not imported; a file or body with server-owned fields such as `id` or `created_at` is rejected (a CSV with such columns as a whole, JSON and XML per record); reserved email domains are invalid; English keywords only; negation not understood ("non-critical" counts as "critical").
+Data lost on restart; one process only; last write wins; no authentication, rate limiting or pagination; no duplicate detection; historical dates are not imported; a file or body with server-owned fields such as `id` or `created_at` is rejected (a CSV with such columns as a whole, JSON and XML per record); reserved email domains are invalid; English keywords only; negation not understood ("non-critical" counts as "critical"); no link to a single ticket in the UI (no router).

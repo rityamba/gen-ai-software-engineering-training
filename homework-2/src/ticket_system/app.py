@@ -7,7 +7,7 @@ from ticket_system.errors import register_error_handlers
 from ticket_system.limits import BodyLimitMiddleware
 from ticket_system.logs import configure_logging
 from ticket_system.openapi import use_error_contract
-from ticket_system.routes import health, imports, tickets
+from ticket_system.routes import health, imports, tickets, ui
 from ticket_system.services.importer import ImportService
 from ticket_system.services.tickets import Clock, TicketService, utc_now
 from ticket_system.store import TicketStore
@@ -28,4 +28,7 @@ def create_app(config: Config | None = None, clock: Clock = utc_now) -> FastAPI:
     app.include_router(health.router)
     app.include_router(imports.router)
     app.include_router(tickets.router)
+    # Without a build the API still works.
+    if config.frontend_dist and (config.frontend_dist / "index.html").is_file():
+        app.include_router(ui.create_router(config.frontend_dist))
     return app

@@ -2999,6 +2999,109 @@
       ]
     },
     {
+      "name": "Web interface",
+      "description": "The page is served only if `frontend/dist` was built before the server started; without it, `/` is an unknown route. Both are accepted.",
+      "item": [
+        {
+          "name": "Page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200, or 404 without a build\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"An HTML page, checked for updates\", () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html');",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-cache');",
+                  "  });",
+                  "} else {",
+                  "  pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Not Found\" }));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Page - wrong method",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 405, or 404 without a build\", () => pm.expect(pm.response.code).to.be.oneOf([405, 404]));",
+                  "if (pm.response.code === 405) {",
+                  "  pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Method Not Allowed\" }));",
+                  "  pm.test(\"Allow lists every method\", () => pm.expect(pm.response.headers.get('Allow')).to.eql('GET'));",
+                  "} else {",
+                  "  pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Not Found\" }));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown asset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assets/missing.js",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets",
+                "missing.js"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Not Found\" }));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Unknown routes",
       "item": [
         {

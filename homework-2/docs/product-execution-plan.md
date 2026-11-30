@@ -5,7 +5,7 @@
 | **Document type** | Product & Execution Plan (WHAT we build and in WHAT order) |
 | **Companion document** | [technical-implementation-plan.md](technical-implementation-plan.md) (HOW) |
 | **Requirements source** | [TASKS.md](../TASKS.md) — the requirements specification |
-| **Status** | Product scope agreed: every behaviour is a requirement or decided (D1–D38, [Section 9](#9-decisions)). D11–D22 confirmed and D23–D31 adopted from the independent plan review on 2026-11-29; D32–D38 confirmed on 2026-11-30. |
+| **Status** | Product scope agreed: every behaviour is a requirement or decided (D1–D41, [Section 9](#9-decisions)). D11–D22 confirmed and D23–D31 adopted from the independent plan review on 2026-11-29; D32–D41 confirmed on 2026-11-30. |
 
 ---
 
@@ -183,6 +183,7 @@ Support teams receive requests from many channels. This product collects them as
 - **FR-8.8** All ticket data comes from the API [Req].
 - **FR-8.9** Deleting asks for confirmation [Decided — D21].
 - **FR-8.10** Loading and empty states are visible; forms and controls work with a keyboard and have labels [Decided — D21].
+- **FR-8.11** Tags are entered one per line [Decided — D39]. Long lists appear in steps of 100 [Decided — D40]. Leaving a form with unsaved changes asks for confirmation [Decided — D41].
 
 ### FR-9 Error outcomes
 - **FR-9.1** Outcomes use appropriate status codes [Req]; validation problems are "invalid request" [Decided — D2].
@@ -404,6 +405,9 @@ Phase 0 Foundation
 | **D36** | At most 100,000 reported problems per import | Only D32 and D35: together they still allowed a 65 MB report and 940 MB of memory |
 | **D37** | Strict query parameters on creation and import, as on the list (D14) | Ignore unknown ones: a typo in the flag would import everything unclassified, and importing again creates duplicates (D16) |
 | **D38** | A hyphen is a word boundary for keywords | A hyphen joins words: "non-critical" would not be urgent, but "password-reset" and "security-related" would be missed |
+| **D39** | The form takes one tag per line; blank lines are skipped | Separate with commas: editing would split a tag that contains one |
+| **D40** | The UI puts 100 tickets or failed records on the page at a time, with "Show more" and the total | All at once: 10,000 rows or 100,000 problems could freeze the browser |
+| **D41** | Leaving a form with unsaved changes asks for confirmation; closing the browser tab does not | Discard silently |
 
 ### 9.5 Left to the technical plan
 Stack, structure, API contracts and status codes, file formats, concurrency control, the classification algorithm, logging, test tooling, run script.
