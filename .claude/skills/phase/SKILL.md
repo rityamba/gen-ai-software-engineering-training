@@ -48,6 +48,8 @@ Spawn the `branch-reviewer` subagent with the Agent tool. Give it only:
 - `homework: <hw>`, `phase: <N>`, `cycle: 1`, `language: Ukrainian`
 - `report_path`: `<session scratchpad directory>/phase-<N>-review-cycle-1.md` (absolute path; never inside the repository)
 
+**Time limit: 10 minutes for both cycles together** (7 + 3). Start a background `caffeinate -i sleep 420` (cycle 2: `sleep 180`) with the Bash tool in the same response as the agent; it also keeps the machine awake. If the timer ends first, stop the agent with TaskStop, use the findings already in the report, and tell the user what was not reviewed. If the agent fails on a server error, retry once within the remaining time, otherwise ask the user.
+
 Do not pass your own reasoning or a summary of what you think is wrong: the value of this review is that it is not anchored on the implementation.
 
 ## Step 3 — Fix

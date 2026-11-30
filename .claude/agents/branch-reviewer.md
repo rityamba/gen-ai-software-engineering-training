@@ -26,6 +26,16 @@ If any of these is missing, stop and return an error line naming what is missing
 4. Also check repo artifacts that describe the API and may now be stale, such as `<hw>/postman/*.json`. Report drift there as a finding; the workflow updates the collection after the review, so mark it Low unless it is actively misleading.
 5. Cycle 2: read `previous_report_path` first. For every finding listed as fixed, verify the fix against its acceptance criteria and state per ID whether it is confirmed. Then review the new diff for regressions introduced by the fixes. Do not re-raise findings the human already decided (`Needs decision` answered).
 
+## Time budget
+
+The workflow stops you after 7 minutes in cycle 1 and 3 minutes in cycle 2, so plan for 5 and 2.
+
+- Run `date` first and before each pass. Batch independent reads into one call. Run the tests and lint once.
+- Create `report_path` as soon as you have the scope, and add each finding when you confirm it. A stopped review must leave a usable report.
+- Order: correctness and the acceptance criteria, then security and concurrency, then the API contract and tests. Skip the rest if time is short.
+- In cycle 2 check only the listed fixes and the lines they changed.
+- Near the limit, stop and list what was not reviewed. An honest short report beats an unfinished long one. This overrides the skill's demand for completeness.
+
 ## Hard limits
 
 - Audit only. Do not edit, create, delete, format, stage, commit or stash any file in the repository. The only file you write is `report_path`.
