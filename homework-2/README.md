@@ -150,7 +150,7 @@ homework-2/
 │   └── fixtures/            # sample_tickets.{csv,json,xml}, invalid/, email_cases.json
 ├── demo/                    # run.sh, seed.py, sample-requests.http
 ├── postman/                 # collection and local environment
-└── docs/                    # plans, coverage report, UI checklist, guides, screenshots
+└── docs/                    # plans, coverage report, UI checklist, guides, memory notes, screenshots
 ```
 
 ## 🗂️ Sample data
@@ -180,6 +180,8 @@ Because the files are imported with classification, a filter result depends on t
 | [docs/technical-implementation-plan.md](docs/technical-implementation-plan.md) | Technical plan: stack, contracts, architecture decisions, tasks |
 | [docs/coverage-report.md](docs/coverage-report.md) | Test counts and coverage output |
 | [docs/ui-checklist.md](docs/ui-checklist.md) | Manual UI checks at 375 px and 1280 px |
+| [docs/memory-setup.md](docs/memory-setup.md) | Memory plugin: setup, use, recall, experiments |
+| [docs/memory-export.md](docs/memory-export.md) | The memory entries saved on purpose |
 
 ## 🤖 How AI was used
 
@@ -219,13 +221,24 @@ Each kind of work got the context it needed and no more, a model that fits, and 
 | The architecture diagrams showed parsers and services answering the client directly, though `errors.py` does it | The critique by Grok |
 | Grok said that creating, importing and overriding are serialised by classification under the lock; only the auto-classify endpoint is. It also reported a broken table cell that does not exist | Comparing with the code and the file |
 | A new concurrency test failed on correct code in about half of the runs | Repeating the suite |
-| Memory kept an entry about a plan that no longer existed ([screenshot](docs/screenshots/memory-stale-entry.png)) | Comparing memory with the repository |
+| Memory kept an entry about a plan that no longer existed ([screenshot](docs/screenshots/memory-recall-new-session.png)) | Comparing memory with the repository |
 
 ### Learning moments
 
 [![Learning moment in a chat](docs/screenshots/learning-moments.png)](docs/screenshots/learning-moments.png)
 
 I asked Claude Code to point out important moments during the work, so that I could learn better. Such a block is marked with 🎓.
+
+## 🧠 Memory plugin
+
+Project knowledge was kept between chats with [claude-mem](https://github.com/thedotmack/claude-mem), a memory plugin for Claude Code.
+
+1. **Install:** `/plugin marketplace add thedotmack/claude-mem`, then `/plugin install claude-mem`, and restart; `claude plugin list` shows it as enabled ([screenshot](docs/screenshots/mem-plugin-active.png)).
+2. **Save:** at the end of a phase, decisions with their reasons and pitfalls with their fixes, after approval. The ticket model and the endpoint map are not copied from the plans; some entries repeat a decision together with its pitfall.
+3. **Recall:** each phase starts by searching memory and comparing the result with the repository, which wins. A new chat continued the work without the project being pasted again ([transcript excerpt](docs/memory-setup.md#recall-in-later-sessions)). Two more answered from memory with entry IDs: which plans apply ([screenshot](docs/screenshots/memory-recall-new-session.png)) and which of two contradicting entries holds ([screenshot](docs/screenshots/memory-stale-entry.png)).
+4. **Commit:** the plugin's database stays on the machine, because it also holds prompts, local paths and other projects. The [export](docs/memory-export.md) has the 13 entries saved on purpose ([screenshot](docs/screenshots/memory-entries.png)).
+
+Setup for a teammate, transcript excerpts and experiments with memory: [docs/memory-setup.md](docs/memory-setup.md).
 
 ## ⚠️ Known limitations
 
