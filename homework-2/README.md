@@ -1,8 +1,8 @@
 # 🎧 Homework 2: Intelligent Customer Support System
 
-> **Student Name**: [Your Name]
-> **Date Submitted**: [Date]
-> **AI Tools Used**: [List tools, e.g., Claude Code, GitHub Copilot]
+> **Student Name**: Marharyta Ilinova
+> **Date Submitted**: 2026-12-01
+> **AI Tools Used**: Claude Code, GitHub Copilot CLI, Grok
 
 ---
 
