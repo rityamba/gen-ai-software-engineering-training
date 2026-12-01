@@ -150,7 +150,7 @@ Open `http://127.0.0.1:8000/` after a fresh start of `demo/run.sh`: restart it i
 ## Tests
 
 ```bash
-uv run pytest --cov                    # backend, 522 tests, gate 86%
+uv run pytest --cov                    # backend, 525 tests, gate 86%
 uv run pytest tests/test_ticket_api.py --no-cov   # one file
 npm --prefix frontend test             # UI, 131 tests, gate 86% of lines
 uv run ruff check .                    # lint

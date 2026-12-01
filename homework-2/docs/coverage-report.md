@@ -2,10 +2,10 @@
 
 | Part | Tests | Lines | Branches | Gate |
 |---|---|---|---|---|
-| Backend (`src/ticket_system`) | 522 | 100% | 100% | 86%, branches included |
+| Backend (`src/ticket_system`) | 525 | 100% | 100% | 86%, branches included |
 | UI (`frontend/src`) | 131 | 100% | 97.5% | 86% of lines |
 
-Recorded on 2026-11-30 with Python 3.13.13 and pytest-cov, and with Node.js 26.11.1 and Vitest (v8 coverage). The gates fail the test run, so the figures cannot drop unnoticed; this copy is not updated by the tests.
+Recorded on 2026-12-01 (backend) and 2026-11-30 (UI) with Python 3.13.13 and pytest-cov, and with Node.js 26.11.1 and Vitest (v8 coverage). The gates fail the test run, so the figures cannot drop unnoticed; this copy is not updated by the tests.
 
 ## Backend
 
@@ -44,7 +44,7 @@ src/ticket_system/store.py                    34      0      0      0   100%
 --------------------------------------------------------------------------------------
 TOTAL                                        881      0    170      0   100%
 Required test coverage of 86.0% reached. Total coverage: 100.00%
-522 passed, 1 warning
+525 passed, 1 warning
 ```
 
 ## UI

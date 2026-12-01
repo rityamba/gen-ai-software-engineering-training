@@ -23,7 +23,7 @@ The requirements are in [TASKS.md](TASKS.md). The detailed plans are in [docs/](
 - **Safe parsing:** XML with DTDs or entities is refused (defusedxml); request and file sizes are limited; hostile JSON is rejected.
 - **Web UI:** ticket list with filters, create and edit forms with validation, details with the classification result, file import with a per-record report, delete with confirmation, unsaved-changes warning. A table on wide screens, cards on narrow ones.
 - **Demo tooling:** `demo/run.sh` builds the UI, starts everything and loads 100 sample tickets. `demo/sample-requests.http` has ready-made requests. A Postman collection is in `postman/`.
-- **Tests:** 522 backend tests and 131 UI tests; 100% line coverage in both.
+- **Tests:** 525 backend tests and 131 UI tests; 100% line coverage in both.
 
 ## 🏗️ Architecture
 
@@ -107,12 +107,18 @@ npm --prefix frontend run lint      # ESLint
 - **One address in production:** after `npm --prefix frontend run build`, the API serves `frontend/dist` itself: `GET /` returns `index.html` and `GET /assets/...` the built files. No second server and no CORS. If `frontend/dist` is missing, the API still works and `/` is an unknown route.
 - **Manual checks:** [docs/ui-checklist.md](docs/ui-checklist.md).
 
+[![Ticket list with 100 sample tickets](docs/screenshots/ui.png)](docs/screenshots/ui.png)
+
+[![Classification result: bug report, urgent, 95%](docs/screenshots/ui-classification.png)](docs/screenshots/ui-classification.png)
+
+More screens: [list with one ticket](docs/screenshots/ui-list.png), [create form](docs/screenshots/ui-create-form.png), [details of a ticket that is not classified](docs/screenshots/ui-details.png).
+
 ## 🧪 How to run tests
 
 From `homework-2/`:
 
 ```bash
-uv run pytest --cov                    # backend: 522 tests, coverage gate 86% (branches included)
+uv run pytest --cov                    # backend: 525 tests, coverage gate 86% (branches included)
 npm --prefix frontend test             # UI: 131 tests, coverage gate 86% of lines
 uv run ruff check .                    # Python lint
 uv run ruff format --check .           # Python format
@@ -121,8 +127,12 @@ npm --prefix frontend run lint         # UI lint
 
 | Part | Tests | Lines | Branches |
 |---|---|---|---|
-| Backend (`src/ticket_system`) | 522 | 100% | 100% |
+| Backend (`src/ticket_system`) | 525 | 100% | 100% |
 | UI (`frontend/src`) | 131 | 100% | 97.5% |
+
+[![Backend test coverage, 100%](docs/screenshots/test_coverage.png)](docs/screenshots/test_coverage.png)
+
+The screenshot is from 2026-11-30, with 522 tests; three were added later. Phase 2 at the time: [tests](docs/screenshots/phase-2-tests.png), [Postman run](docs/screenshots/phase-2-postman.png).
 
 The full output is in [docs/coverage-report.md](docs/coverage-report.md). `uv run pytest tests/test_performance.py --no-cov -rP` prints the benchmark medians. The files and what they cover: [docs/TESTING_GUIDE.md](docs/TESTING_GUIDE.md).
 

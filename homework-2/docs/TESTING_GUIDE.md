@@ -19,20 +19,20 @@ flowchart TB
     manual["Manual: 20 checks<br/>12 API and 8 UI<br/>section 5"]
     e2e["End-to-end and performance: 19 tests<br/>test_integration.py 13<br/>test_performance.py 6"]
     api["API and integration: 251 pytest tests<br/>test_ticket_api.py 103, test_import_xml.py 55<br/>test_import_csv.py 26, test_ui.py 25<br/>test_import_json.py 22, test_app.py 13<br/>test_demo.py 7<br/>plus 75 Postman requests"]
-    unit["Unit and component: 383 tests<br/>pytest 252: test_categorization.py 165,<br/>test_ticket_model.py 79, test_store.py 8<br/>Vitest 131 in frontend/src"]
+    unit["Unit and component: 386 tests<br/>pytest 255: test_categorization.py 168,<br/>test_ticket_model.py 79, test_store.py 8<br/>Vitest 131 in frontend/src"]
     manual --- e2e --- api --- unit
 ```
 
 | Layer | Test files | Collected tests |
 |---|---|---|
-| Unit and component | `tests/test_categorization.py` (165), `tests/test_ticket_model.py` (79), `tests/test_store.py` (8), Vitest files in `frontend/src` (131) | 383 |
+| Unit and component | `tests/test_categorization.py` (168), `tests/test_ticket_model.py` (79), `tests/test_store.py` (8), Vitest files in `frontend/src` (131) | 386 |
 | API and integration | `tests/test_ticket_api.py` (103), `tests/test_import_xml.py` (55), `tests/test_import_csv.py` (26), `tests/test_ui.py` (25), `tests/test_import_json.py` (22), `tests/test_app.py` (13), `tests/test_demo.py` (7) | 251 |
 | End-to-end and performance | `tests/test_integration.py` (13), `tests/test_performance.py` (6) | 19 |
 | Manual | Section 5 of this guide (12 API checks, 8 UI checks) | 20 checks |
 
 Totals:
 
-- Automated: 383 + 251 + 19 = **653 tests**. This is 522 pytest tests plus 131 Vitest tests.
+- Automated: 386 + 251 + 19 = **656 tests**. This is 525 pytest tests plus 131 Vitest tests.
 - Postman collection: 75 requests, run by the Postman CLI. They are not part of the pytest count.
 - Pytest counts include parametrised cases, so one test function can be several tests. The counts come from `uv run pytest --collect-only -q`.
 
@@ -67,7 +67,7 @@ npm --prefix frontend run lint
 
 Success looks like this:
 
-- `uv run pytest --cov`: `522 passed`, total coverage `100%`, and the line `Required test coverage of 86.0% reached`.
+- `uv run pytest --cov`: `525 passed`, total coverage `100%`, and the line `Required test coverage of 86.0% reached`.
 - `npm --prefix frontend test`: `Test Files 4 passed (4)` and `Tests 131 passed (131)`, and the coverage gate passes.
 - `uv run ruff check`: `All checks passed!`
 - `uv run ruff format --check`: `... files already formatted`
@@ -165,7 +165,7 @@ The first command runs with coverage off, the second with coverage on. `-rP` pri
 | `tests/conftest.py` | Shared | — | Shared fixtures: a fake clock, the app, a test client, a server on a real port, and upload helpers. It is not a test file. |
 | `tests/test_ticket_model.py` | Unit | 79 | Ticket fields: defaults, required fields, length limits at and beyond the limit, email rules (valid and invalid lists), allowed values, blank text, Unicode, unknown fields, and that a stored ticket cannot change. |
 | `tests/test_store.py` | Unit | 8 | In-memory store: newest first, an update keeps the position, unknown id, a failed change keeps the ticket, simultaneous updates lose nothing, and separate stores are independent. |
-| `tests/test_categorization.py` | Unit | 165 | Keyword classifier, mostly without HTTP; the endpoint, the manual override and the decision log over HTTP. Rules: every category and priority keyword, bug report rules, ties, the highest priority wins, word boundaries, apostrophes, confidence, and the reasoning text. |
+| `tests/test_categorization.py` | Unit | 168 | Keyword classifier, mostly without HTTP; the endpoint, the manual override and the decision log over HTTP. Rules: every category and priority keyword, bug report rules, ties, the highest priority wins, word boundaries, apostrophes, confidence, and the reasoning text. |
 | `tests/test_ticket_api.py` | API | 103 | Ticket endpoints over HTTP: create, all validation errors in one answer, get, list, filters, update, delete, 400, 404 and 405 answers, import limits (415 and 413 at 5 MB), and the OpenAPI document. |
 | `tests/test_app.py` | API | 13 | Application basics: `/health`, 404 for unknown routes, 405 with the `Allow` header, the error format, hidden internal errors, configuration, and log output. |
 | `tests/test_import_csv.py` | API | 26 | CSV import: sample file, all columns, BOM and line endings, quoted cells, header errors, extra and missing cells, malformed files, and the record limit. |

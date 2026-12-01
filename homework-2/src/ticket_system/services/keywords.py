@@ -29,6 +29,7 @@ CATEGORY_KEYWORDS: dict[Category, Keys] = {
         "error": ("errors",),
         "crash": ("crashes", "crashed", "crashing"),
         "bug": ("bugs",),
+        "defect": ("defects",),
         "not working": ("doesn't work", "does not work", "stopped working"),
         "broken": (),
         "timeout": ("timeouts", "timed out"),

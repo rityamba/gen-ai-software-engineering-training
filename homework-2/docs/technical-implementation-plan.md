@@ -247,7 +247,7 @@ A key counts once however many of its variants appear.
 |---|---|
 | `account_access` | login (log in, logging in, sign in) · password (passwords) · 2fa (two-factor, two factor) · locked out (account locked) · account access (access my account) |
 | `billing_question` | payment (payments, paid) · invoice (invoices) · refund (refunds, refunded) · charge (charges, charged) · billing (bill, billed) · subscription (subscriptions) |
-| `technical_issue` | error (errors) · crash (crashes, crashed, crashing) · bug (bugs) · not working (doesn't work, does not work, stopped working) · broken · timeout (timeouts, timed out) · freeze (freezes, frozen) |
+| `technical_issue` | error (errors) · crash (crashes, crashed, crashing) · bug (bugs) · defect (defects) · not working (doesn't work, does not work, stopped working) · broken · timeout (timeouts, timed out) · freeze (freezes, frozen) |
 | `feature_request` | feature request (new feature) · enhancement (enhancements) · suggestion (suggestions, suggest) · please add (add support for) · would be nice (would be great) |
 | Reproduction signs | steps to reproduce (reproduction steps, how to reproduce) · expected result (expected behavior, expected behaviour) · actual result (actual behavior, actual behaviour) · reproducible (can be reproduced) |
 | `urgent` | can't access (cannot access, can not access) · critical · production down · security |

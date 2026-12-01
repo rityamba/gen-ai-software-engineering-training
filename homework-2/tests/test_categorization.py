@@ -53,6 +53,7 @@ CATEGORIES = {
         error: errors
         crash: crashes, crashed, crashing
         bug: bugs
+        defect: defects
         not working: doesn't work, does not work, stopped working
         broken:
         timeout: timeouts, timed out
@@ -133,6 +134,16 @@ def test_every_priority_keyword(priority: str, key: str, variant: str) -> None:
     result = classify(f"({variant.title()})")
     assert result.priority == priority
     assert result.keywords_found == (key,)
+
+
+def test_the_wording_of_the_assignment_is_a_bug_report() -> None:
+    """TASKS.md: "bug_report - defects with reproduction steps"."""
+    result = classify(
+        "Steps to reproduce: press Export. Expected result: a file", "Defect in export"
+    )
+    assert result.category == "bug_report"
+    assert result.keywords_found == ("defect", "steps to reproduce", "expected result")
+    assert "Category bug_report: matched" in result.reasoning
 
 
 @pytest.mark.parametrize(("_", "key", "variant"), every_variant({"": SIGNS}))

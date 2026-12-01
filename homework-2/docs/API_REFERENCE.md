@@ -660,7 +660,7 @@ Category rules:
 |---|---|
 | `account_access` | `login`, `password`, `2fa`, `locked out`, `account access` |
 | `billing_question` | `payment`, `invoice`, `refund`, `charge`, `billing`, `subscription` |
-| `technical_issue` | `error`, `crash`, `bug`, `not working`, `broken`, `timeout`, `freeze` |
+| `technical_issue` | `error`, `crash`, `bug`, `defect`, `not working`, `broken`, `timeout`, `freeze` |
 | `feature_request` | `feature request`, `enhancement`, `suggestion`, `please add`, `would be nice` |
 | `bug_report` | A defect keyword plus a reproduction sign such as `steps to reproduce`, `expected result`, `actual result`, or `reproducible` |
 | `other` | No category evidence |
