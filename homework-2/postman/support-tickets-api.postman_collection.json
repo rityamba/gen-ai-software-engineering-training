@@ -1,0 +1,3193 @@
+{
+  "info": {
+    "_postman_id": "2c02ad06-de4d-4634-ba2c-b3a5d3685c70",
+    "name": "Support Tickets API",
+    "description": "Homework 2 - customer support tickets (FastAPI, in memory).\n\n- **Auth:** none.\n- **Base URL:** `{{baseUrl}}` (default `http://localhost:8000`).\n\nRun folders in order: *Create ticket* saves `ticketId`, used by later requests. The collection uses its own customer id, so it passes on an empty and on a seeded server and can be run repeatedly.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Liveness probe."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ status: \"ok\" }));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Create ticket",
+      "description": "`POST /tickets`. Required: `customer_id`, `customer_email`, `customer_name`, `subject` (1-200), `description` (10-2000). Defaults: category `other`, priority `medium`, status `new`, `metadata.source` `api`. Server-owned and unknown fields are rejected. The query accepts only `auto_classify` (see *Classification*).",
+      "item": [
+        {
+          "name": "Required fields only",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "description": "Saves `ticketId`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Location header points to the new ticket\", () => pm.expect(pm.response.headers.get('Location')).to.eql(`/tickets/${t.id}`));",
+                  "pm.test(\"Ticket shape\", () => {",
+                  "  pm.expect(t.id).to.match(/^[0-9a-f-]{36}$/);",
+                  "  pm.expect(t).to.have.all.keys('id', 'customer_id', 'customer_email', 'customer_name', 'subject', 'description', 'category', 'priority', 'status', 'created_at', 'updated_at', 'resolved_at', 'assigned_to', 'tags', 'metadata', 'classification');",
+                  "});",
+                  "pm.test(\"Defaults applied\", () => {",
+                  "  pm.expect([t.category, t.priority, t.status]).to.eql(['other', 'medium', 'new']);",
+                  "  pm.expect(t.metadata).to.eql({ source: 'api', browser: null, device_type: null });",
+                  "  pm.expect([t.assigned_to, t.resolved_at, t.classification]).to.eql([null, null, null]);",
+                  "  pm.expect(t.tags).to.eql([]);",
+                  "  pm.expect(t.updated_at).to.eql(t.created_at);",
+                  "});",
+                  "pm.collectionVariables.set('ticketId', t.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "All fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "description": "Every editable field.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\",\n  \"category\": \"bug_report\",\n  \"priority\": \"urgent\",\n  \"status\": \"waiting_customer\",\n  \"assigned_to\": \"al\",\n  \"tags\": [\n    \"vip\"\n  ],\n  \"metadata\": {\n    \"source\": \"phone\",\n    \"browser\": \"Firefox\",\n    \"device_type\": \"tablet\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "const sent = JSON.parse(pm.request.body.raw);",
+                  "pm.test(\"Every supplied field is kept\", () => ['category', 'priority', 'status', 'assigned_to', 'tags', 'metadata'].forEach((key) => pm.expect(t[key]).to.eql(sent[key])));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Created as resolved",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "description": "Any initial status is allowed (D12, D24).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\",\n  \"status\": \"resolved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Resolution time equals the creation time\", () => pm.expect(t.resolved_at).to.eql(t.created_at).and.to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Create ticket - validation errors",
+      "description": "All problems are reported at once as `{ error, details: [{ field, message }] }`; nothing is stored.",
+      "item": [
+        {
+          "name": "Empty object - all required fields missing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error contract\", () => {",
+                  "  pm.expect(body).to.have.all.keys('error', 'details');",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "});",
+                  "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['customer_id','customer_email','customer_name','subject','description']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed JSON",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "description": "Reported as field `body`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{bad",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error contract\", () => {",
+                  "  pm.expect(body).to.have.all.keys('error', 'details');",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "});",
+                  "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['body']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Body is not an object",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "description": "Reported as field `body`.",
+            "body": {
+              "mode": "raw",
+              "raw": "[]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error contract\", () => {",
+                  "  pm.expect(body).to.have.all.keys('error', 'details');",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "});",
+                  "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['body']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Several problems at once",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"nope\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"\",\n  \"description\": \"short\",\n  \"priority\": \"soon\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error contract\", () => {",
+                  "  pm.expect(body).to.have.all.keys('error', 'details');",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "});",
+                  "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['customer_email','subject','description','priority']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Email with a display name",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"Jo <jo@example.com>\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error contract\", () => {",
+                  "  pm.expect(body).to.have.all.keys('error', 'details');",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "});",
+                  "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['customer_email']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Blank optional text",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\",\n  \"assigned_to\": \" \",\n  \"tags\": [\n    \"\"\n  ],\n  \"metadata\": {\n    \"browser\": \"\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error contract\", () => {",
+                  "  pm.expect(body).to.have.all.keys('error', 'details');",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "});",
+                  "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['assigned_to','tags.0','metadata.browser']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Server-owned and unknown fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\",\n  \"id\": \"x\",\n  \"created_at\": \"x\",\n  \"updated_at\": \"x\",\n  \"resolved_at\": null,\n  \"classification\": null,\n  \"typo\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error contract\", () => {",
+                  "  pm.expect(body).to.have.all.keys('error', 'details');",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "});",
+                  "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['id','created_at','updated_at','resolved_at','classification','typo']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Too many tags",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"customer_id\":\"{{customerId}}\",\"customer_email\":\"jo@example.com\",\"customer_name\":\"Jo Smith\",\"subject\":\"Cannot print\",\"description\":\"The printer stays silent.\",\"tags\":[\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"One problem\", () => pm.expect(pm.response.json()).to.eql({ error: \"Validation failed\", details: [{ field: \"tags\", message: \"Must have at most 50 tags\" }] }));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Read tickets",
+      "description": "`GET /tickets` (newest first, no pagination) and `GET /tickets/{id}`.",
+      "item": [
+        {
+          "name": "List tickets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test(\"Newest first\", () => {",
+                  "  const times = list.map((t) => Date.parse(t.created_at));",
+                  "  pm.expect(times).to.eql([...times].sort((a, b) => b - a));",
+                  "});",
+                  "pm.test(\"Contains the created ticket\", () => pm.expect(list.map((t) => t.id)).to.include(pm.collectionVariables.get('ticketId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get ticket by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"The requested ticket\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('ticketId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get ticket - unknown id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{unknownId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{unknownId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Ticket not found\" }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get ticket - malformed id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/not-a-uuid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "not-a-uuid"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Ticket not found\" }));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Filter tickets",
+      "description": "`category`, `priority`, `status`, `assigned_to`, `customer_id`: exact match, combined with AND. Unknown, repeated or empty filters are 400.",
+      "item": [
+        {
+          "name": "By category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?category=bug_report",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "bug_report"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "const wanted = pm.variables.replaceIn('bug_report');",
+                  "pm.test(\"Only matching tickets, at least one\", () => {",
+                  "  pm.expect(list).to.not.be.empty;",
+                  "  list.forEach((t) => pm.expect(t.category).to.eql(wanted));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "By priority",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?priority=urgent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "priority",
+                  "value": "urgent"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "const wanted = pm.variables.replaceIn('urgent');",
+                  "pm.test(\"Only matching tickets, at least one\", () => {",
+                  "  pm.expect(list).to.not.be.empty;",
+                  "  list.forEach((t) => pm.expect(t.priority).to.eql(wanted));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "By status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?status=waiting_customer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "waiting_customer"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "const wanted = pm.variables.replaceIn('waiting_customer');",
+                  "pm.test(\"Only matching tickets, at least one\", () => {",
+                  "  pm.expect(list).to.not.be.empty;",
+                  "  list.forEach((t) => pm.expect(t.status).to.eql(wanted));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "By assigned_to",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?assigned_to=al",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "assigned_to",
+                  "value": "al"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "const wanted = pm.variables.replaceIn('al');",
+                  "pm.test(\"Only matching tickets, at least one\", () => {",
+                  "  pm.expect(list).to.not.be.empty;",
+                  "  list.forEach((t) => pm.expect(t.assigned_to).to.eql(wanted));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "By customer_id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?customer_id={{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "customer_id",
+                  "value": "{{customerId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "const wanted = pm.variables.replaceIn('{{customerId}}');",
+                  "pm.test(\"Only matching tickets, at least one\", () => {",
+                  "  pm.expect(list).to.not.be.empty;",
+                  "  list.forEach((t) => pm.expect(t.customer_id).to.eql(wanted));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Combined filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?category=bug_report&priority=urgent&customer_id={{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "bug_report"
+                },
+                {
+                  "key": "priority",
+                  "value": "urgent"
+                },
+                {
+                  "key": "customer_id",
+                  "value": "{{customerId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test(\"All filters hold\", () => {",
+                  "  pm.expect(list).to.not.be.empty;",
+                  "  list.forEach((t) => pm.expect([t.category, t.priority]).to.eql(['bug_report', 'urgent']));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No match",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?customer_id=C-PM-NOBODY",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "customer_id",
+                  "value": "C-PM-NOBODY"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Empty array\", () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid filters",
+          "item": [
+            {
+              "name": "Unknown value",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/tickets?category=nope",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "tickets"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "nope"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Error contract\", () => {",
+                      "  pm.expect(body).to.have.all.keys('error', 'details');",
+                      "  pm.expect(body.error).to.eql('Validation failed');",
+                      "});",
+                      "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['category']));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Empty value",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/tickets?assigned_to=",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "tickets"
+                  ],
+                  "query": [
+                    {
+                      "key": "assigned_to",
+                      "value": ""
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Error contract\", () => {",
+                      "  pm.expect(body).to.have.all.keys('error', 'details');",
+                      "  pm.expect(body.error).to.eql('Validation failed');",
+                      "});",
+                      "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['assigned_to']));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Unknown parameter",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/tickets?limit=5",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "tickets"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Error contract\", () => {",
+                      "  pm.expect(body).to.have.all.keys('error', 'details');",
+                      "  pm.expect(body.error).to.eql('Validation failed');",
+                      "});",
+                      "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['limit']));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Repeated parameter",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/tickets?status=new&status=new",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "tickets"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "new"
+                    },
+                    {
+                      "key": "status",
+                      "value": "new"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Error contract\", () => {",
+                      "  pm.expect(body).to.have.all.keys('error', 'details');",
+                      "  pm.expect(body.error).to.eql('Validation failed');",
+                      "});",
+                      "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['status']));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Several problems at once",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/tickets?status=new&status=closed&priority=soon&limit=5",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "tickets"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "new"
+                    },
+                    {
+                      "key": "status",
+                      "value": "closed"
+                    },
+                    {
+                      "key": "priority",
+                      "value": "soon"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Error contract\", () => {",
+                      "  pm.expect(body).to.have.all.keys('error', 'details');",
+                      "  pm.expect(body.error).to.eql('Validation failed');",
+                      "});",
+                      "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['status','priority','limit']));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Update ticket",
+      "description": "`PUT /tickets/{id}` replaces all editable fields; `category`, `priority` and `status` are required. An invalid body is reported before an unknown id.",
+      "item": [
+        {
+          "name": "Replace all editable fields",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\",\n  \"category\": \"billing_question\",\n  \"priority\": \"high\",\n  \"status\": \"in_progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Replaced\", () => {",
+                  "  pm.expect(t.id).to.eql(pm.collectionVariables.get('ticketId'));",
+                  "  pm.expect([t.category, t.priority, t.status]).to.eql(['billing_question', 'high', 'in_progress']);",
+                  "  pm.expect(t.resolved_at).to.eql(null);",
+                  "});",
+                  "pm.test(\"updated_at increased\", () => pm.expect(t.updated_at > t.created_at).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolve",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "description": "Saves `resolvedAt`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\",\n  \"category\": \"billing_question\",\n  \"priority\": \"high\",\n  \"status\": \"resolved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Resolution time is set\", () => pm.expect(t.resolved_at).to.eql(t.updated_at));",
+                  "pm.collectionVariables.set('resolvedAt', t.resolved_at);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close - keeps the resolution time",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\",\n  \"category\": \"billing_question\",\n  \"priority\": \"high\",\n  \"status\": \"closed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Resolution time is kept\", () => pm.expect(t.resolved_at).to.eql(pm.collectionVariables.get('resolvedAt')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reopen - clears the resolution time",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\",\n  \"category\": \"billing_question\",\n  \"priority\": \"high\",\n  \"status\": \"in_progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Resolution time is cleared\", () => pm.expect(t.resolved_at).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Without category, priority and status",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error contract\", () => {",
+                  "  pm.expect(body).to.have.all.keys('error', 'details');",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "});",
+                  "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['category','priority','status']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Server-owned field",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\",\n  \"category\": \"billing_question\",\n  \"priority\": \"high\",\n  \"status\": \"in_progress\",\n  \"id\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error contract\", () => {",
+                  "  pm.expect(body).to.have.all.keys('error', 'details');",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "});",
+                  "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['id']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown id",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{unknownId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{unknownId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\",\n  \"category\": \"billing_question\",\n  \"priority\": \"high\",\n  \"status\": \"in_progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Ticket not found\" }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown id and invalid body",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{unknownId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{unknownId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"\",\n  \"description\": \"The printer stays silent.\",\n  \"category\": \"billing_question\",\n  \"priority\": \"high\",\n  \"status\": \"in_progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error contract\", () => {",
+                  "  pm.expect(body).to.have.all.keys('error', 'details');",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "});",
+                  "pm.test(\"Every problem is named\", () => pm.expect(body.details.map((d) => d.field)).to.have.members(['subject']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Delete ticket",
+      "item": [
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"No body\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete again",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Ticket not found\" }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get deleted ticket",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{ticketId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Ticket not found\" }));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Import",
+      "description": "Bulk import. The multipart bodies are written out, so no local files are needed.",
+      "item": [
+        {
+          "name": "CSV",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.csv\"\r\n\r\ncustomer_id,customer_email,customer_name,subject,description,tags,source\n{{customerId}},jo@example.com,Jo Smith,Cannot print,The printer stays silent.,vip;printer,phone\n{{customerId}},jo@example.com,Jo Smith,Cannot print,The printer stays silent.,,\n\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Every record is imported\", () => pm.expect(pm.response.json()).to.eql({ total: 2, successful: 2, failed: 0, errors: [] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JSON, extension in capitals",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"TICKETS.JSON\"\r\n\r\n[{\"customer_id\":\"{{customerId}}\",\"customer_email\":\"jo@example.com\",\"customer_name\":\"Jo Smith\",\"subject\":\"Cannot print\",\"description\":\"The printer stays silent.\"}]\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Every record is imported\", () => pm.expect(pm.response.json()).to.eql({ total: 1, successful: 1, failed: 0, errors: [] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "XML",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.xml\"\r\n\r\n<tickets><ticket><customer_id>{{customerId}}</customer_id><customer_email>jo@example.com</customer_email><customer_name>Jo Smith</customer_name><subject>Cannot print</subject><description>The printer stays silent.</description><tags><tag>vip</tag></tags><metadata><source>chat</source></metadata></ticket></tickets>\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Every record is imported\", () => pm.expect(pm.response.json()).to.eql({ total: 1, successful: 1, failed: 0, errors: [] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Partial success",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"mixed.csv\"\r\n\r\ncustomer_id,customer_email,customer_name,subject,description\n{{customerId}},jo@example.com,Jo Smith,Cannot print,The printer stays silent.\n{{customerId}},private,Jo Smith,Cannot print,short\n\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Counts and the failed record\", () => {",
+                  "  pm.expect([body.total, body.successful, body.failed]).to.eql([2, 1, 1]);",
+                  "  pm.expect(body.errors[0].record).to.eql(2);",
+                  "  pm.expect(body.errors[0].details.map((d) => d.field)).to.have.members(['customer_email', 'description']);",
+                  "});",
+                  "pm.test(\"Rejected values are not echoed\", () => pm.expect(pm.response.text()).to.not.include('private'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed JSON file",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.json\"\r\n\r\n[{\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/Malformed JSON/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong CSV header",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.csv\"\r\n\r\ncustomer_id,customer_name,subject,description\n1,2,3,4\n\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/Missing column: customer_email/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "XML with a DTD",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.xml\"\r\n\r\n<!DOCTYPE tickets><tickets><ticket/></tickets>\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/DTD/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "XML with a namespace",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.xml\"\r\n\r\n<tickets xmlns=\"x\"><ticket/></tickets>\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/namespaces/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No records",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.json\"\r\n\r\n[]\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/no records/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing file part",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"other\"; filename=\"tickets.json\"\r\n\r\n[]\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/part called file/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Body is not multipart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Problem is reported for the file\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.eql(['file']);",
+                  "  pm.expect(body.details[0].message).to.match(/part called file/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unsupported format",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.txt\"\r\n\r\nx\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 415\", () => pm.response.to.have.status(415));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Unsupported format: use a .csv, .json or .xml file\" }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Too large",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ]
+            },
+            "description": "The body is generated, so the collection stays small.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{largeBody}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('largeBody', 'x'.repeat(6 * 1024 * 1024));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 413\", () => pm.response.to.have.status(413));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Too large: the limit is 5 MB\" }));",
+                  "pm.variables.unset('largeBody');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Classification",
+      "description": "`POST /tickets/{id}/auto-classify`, and `?auto_classify=true` on creation and import, which fills only the values the client did not supply. Changing category or priority with `PUT` is a manual override.",
+      "item": [
+        {
+          "name": "Create and classify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?auto_classify=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Saves `classifiedId`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Login\",\n  \"description\": \"My password is wrong, I can't access it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"The suggestion is applied and stored\", () => {",
+                  "  pm.expect([t.category, t.priority]).to.eql(['account_access', 'urgent']);",
+                  "  pm.expect(t.classification).to.eql(Object.assign({ category: 'account_access', priority: 'urgent', confidence: 0.65, reasoning: 'Category account_access: matched \"login\", \"password\". Priority urgent: matched \"can\\'t access\".', keywords_found: ['login', 'password', \"can't access\"] }, { source: 'auto', classified_at: t.created_at, overridden_at: null }));",
+                  "});",
+                  "pm.collectionVariables.set('classifiedId', t.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create and classify - supplied values survive",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?auto_classify=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "true"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Login\",\n  \"description\": \"My password is wrong, I can't access it\",\n  \"category\": \"other\",\n  \"priority\": \"low\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"The client's values are in force, the suggestion is kept\", () => {",
+                  "  pm.expect([t.category, t.priority]).to.eql(['other', 'low']);",
+                  "  pm.expect([t.classification.category, t.classification.priority]).to.eql(['account_access', 'urgent']);",
+                  "  pm.expect(t.classification.source).to.eql('auto');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create without classification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?auto_classify=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "false"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Login\",\n  \"description\": \"My password is wrong, I can't access it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Not classified\", () => {",
+                  "  pm.expect([t.category, t.priority, t.classification]).to.eql(['other', 'medium', null]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Override manually",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{classifiedId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{classifiedId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Login\",\n  \"description\": \"My password is wrong, I can't access it\",\n  \"category\": \"billing_question\",\n  \"priority\": \"low\",\n  \"status\": \"new\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Marked as manual, the suggestion is kept\", () => {",
+                  "  pm.expect([t.category, t.priority]).to.eql(['billing_question', 'low']);",
+                  "  pm.expect([t.classification.category, t.classification.priority]).to.eql(['account_access', 'urgent']);",
+                  "  pm.expect(t.classification.source).to.eql('manual');",
+                  "  pm.expect(t.classification.overridden_at).to.eql(t.updated_at);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Classify again",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{classifiedId}}/auto-classify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{classifiedId}}",
+                "auto-classify"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Result\", () => pm.expect(pm.response.json()).to.eql({ category: 'account_access', priority: 'urgent', confidence: 0.65, reasoning: 'Category account_access: matched \"login\", \"password\". Priority urgent: matched \"can\\'t access\".', keywords_found: ['login', 'password', \"can't access\"] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The classification replaced the override",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{classifiedId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{classifiedId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Applied\", () => {",
+                  "  pm.expect([t.category, t.priority]).to.eql(['account_access', 'urgent']);",
+                  "  pm.expect([t.classification.source, t.classification.overridden_at]).to.eql(['auto', null]);",
+                  "  pm.expect(t.classification.classified_at).to.eql(t.updated_at);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update the text only - no reclassification",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{classifiedId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{classifiedId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Cannot print\",\n  \"description\": \"The printer stays silent.\",\n  \"category\": \"account_access\",\n  \"priority\": \"urgent\",\n  \"status\": \"new\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Category and classification are kept\", () => {",
+                  "  pm.expect([t.category, t.priority, t.classification.source]).to.eql(['account_access', 'urgent', 'auto']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Classify a text without keywords",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{classifiedId}}/auto-classify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{classifiedId}}",
+                "auto-classify"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No evidence\", () => {",
+                  "  pm.expect(pm.response.json()).to.eql({ category: 'other', priority: 'medium', confidence: 0, reasoning: 'Category other: no keywords found. Priority medium: no keywords found.', keywords_found: [] });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Import and classify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import?auto_classify=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "true"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.csv\"\r\n\r\ncustomer_id,customer_email,customer_name,subject,description,category,priority\n{{customerId}},jo@example.com,Jo Smith,Login,A critical login problem,,\n{{customerId}},jo@example.com,Jo Smith,Login,A critical login problem,other,medium\n\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Every record is imported\", () => pm.expect(pm.response.json()).to.eql({ total: 2, successful: 2, failed: 0, errors: [] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Imported tickets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?customer_id={{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "customer_id",
+                  "value": "{{customerId}}"
+                }
+              ]
+            },
+            "description": "The newest two tickets are those of the previous request."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const [supplied, classified] = pm.response.json();",
+                  "pm.test(\"Only missing values are filled\", () => {",
+                  "  pm.expect([classified.category, classified.priority]).to.eql(['account_access', 'urgent']);",
+                  "  pm.expect([supplied.category, supplied.priority]).to.eql(['other', 'medium']);",
+                  "  pm.expect([supplied.classification.category, classified.classification.category]).to.eql(['account_access', 'account_access']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Classify - unknown id",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{unknownId}}/auto-classify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{unknownId}}",
+                "auto-classify"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error\", () => pm.expect(pm.response.json()).to.eql({ error: 'Ticket not found' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Classify - malformed id",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/not-a-uuid/auto-classify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "not-a-uuid",
+                "auto-classify"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error\", () => pm.expect(pm.response.json()).to.eql({ error: 'Ticket not found' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Classify - wrong method",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{unknownId}}/auto-classify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{unknownId}}",
+                "auto-classify"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"Allow\", () => pm.expect(pm.response.headers.get('Allow')).to.eql('POST'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create - invalid flag and body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?auto_classify=maybe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "maybe"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"\",\n  \"description\": \"My password is wrong, I can't access it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Every problem is named\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.have.members(['auto_classify','subject']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create - unknown parameter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?autoclassify=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "autoclassify",
+                  "value": "true"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Login\",\n  \"description\": \"My password is wrong, I can't access it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Every problem is named\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.have.members(['autoclassify']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create - repeated flag",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?auto_classify=true&auto_classify=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "true"
+                },
+                {
+                  "key": "auto_classify",
+                  "value": "true"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"customer_email\": \"jo@example.com\",\n  \"customer_name\": \"Jo Smith\",\n  \"subject\": \"Login\",\n  \"description\": \"My password is wrong, I can't access it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Every problem is named\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.have.members(['auto_classify']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Import - unknown parameter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import?autoclassify=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ],
+              "query": [
+                {
+                  "key": "autoclassify",
+                  "value": "true"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.csv\"\r\n\r\ncustomer_id,customer_email,customer_name,subject,description,category,priority\n{{customerId}},jo@example.com,Jo Smith,Login,A critical login problem,,\n{{customerId}},jo@example.com,Jo Smith,Login,A critical login problem,other,medium\n\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Every problem is named\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.have.members(['autoclassify']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Import - invalid flag",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=support-tickets-boundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/import?auto_classify=maybe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "import"
+              ],
+              "query": [
+                {
+                  "key": "auto_classify",
+                  "value": "maybe"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--support-tickets-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"tickets.csv\"\r\n\r\ncustomer_id,customer_email,customer_name,subject,description,category,priority\n{{customerId}},jo@example.com,Jo Smith,Login,A critical login problem,,\n{{customerId}},jo@example.com,Jo Smith,Login,A critical login problem,other,medium\n\r\n--support-tickets-boundary--\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Every problem is named\", () => {",
+                  "  pm.expect(body.error).to.eql('Validation failed');",
+                  "  pm.expect(body.details.map((d) => d.field)).to.have.members(['auto_classify']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Web interface",
+      "description": "The page is served only if `frontend/dist` was built before the server started; without it, `/` is an unknown route. Both are accepted.",
+      "item": [
+        {
+          "name": "Page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200, or 404 without a build\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"An HTML page, checked for updates\", () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html');",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-cache');",
+                  "  });",
+                  "} else {",
+                  "  pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Not Found\" }));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Page - wrong method",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 405, or 404 without a build\", () => pm.expect(pm.response.code).to.be.oneOf([405, 404]));",
+                  "if (pm.response.code === 405) {",
+                  "  pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Method Not Allowed\" }));",
+                  "  pm.test(\"Allow lists every method\", () => pm.expect(pm.response.headers.get('Allow')).to.eql('GET'));",
+                  "} else {",
+                  "  pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Not Found\" }));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown asset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assets/missing.js",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets",
+                "missing.js"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Not Found\" }));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Unknown routes",
+      "item": [
+        {
+          "name": "Unknown route",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/nope",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nope"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Not Found\" }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unsupported method",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"Body\", () => pm.expect(pm.response.json()).to.eql({ error: \"Method Not Allowed\" }));",
+                  "pm.test(\"Allow lists every method\", () => pm.expect(pm.response.headers.get('Allow')).to.eql('GET, POST'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "customerId",
+      "value": "C-PM-1"
+    },
+    {
+      "key": "unknownId",
+      "value": "00000000-0000-4000-8000-000000000000"
+    },
+    {
+      "key": "ticketId",
+      "value": ""
+    },
+    {
+      "key": "resolvedAt",
+      "value": ""
+    },
+    {
+      "key": "classifiedId",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+[
+  {
+    "customer_id": "CUST-1000",
+    "customer_email": "anna.novak.0@example.com",
+    "customer_name": "Anna Novak",
+    "subject": "Cannot log in to my account",
+    "description": "I can't access my account since this morning. The login page says my password is wrong.",
+    "category": "account_access",
+    "priority": "urgent",
+    "status": "new",
+    "assigned_to": "agent-1",
+    "tags": [
+      "vip"
+    ],
+    "metadata": {
+      "source": "email",
+      "browser": "Firefox 130",
+      "device_type": "mobile"
+    }
+  },
+  {
+    "customer_id": "CUST-1001",
+    "customer_email": "not-an-email",
+    "customer_name": "Ben Carter",
+    "subject": "2FA code never arrives",
+    "description": "short",
+    "category": "account_access",
+    "priority": "high",
+    "status": "new",
+    "assigned_to": "agent-2",
+    "metadata": {
+      "source": "web_form",
+      "browser": "Chrome 129",
+      "device_type": "tablet"
+    }
+  },
+  {
+    "customer_id": "CUST-1002",
+    "customer_email": "carla.diaz.2@example.com",
+    "customer_name": "Carla Díaz",
+    "subject": "Password reset link expired",
+    "description": "The password reset link in the email stops working after one minute.",
+    "status": "in_progress",
+    "tags": [
+      "export",
+      "urgent-reply"
+    ],
+    "metadata": {
+      "source": "chat",
+      "browser": "Safari 18"
+    }
+  },
+  {
+    "customer_id": "CUST-1003",
+    "customer_email": "david.kim.3@example.com",
+    "customer_name": "David Kim",
+    "subject": "Charged twice in March",
+    "description": "My card was charged twice for the same invoice. Please refund one payment.",
+    "category": "billing_question",
+    "priority": "soon",
+    "status": "waiting_customer",
+    "assigned_to": "agent-3",
+    "tags": [
+      "holiday"
+    ],
+    "metadata": {
+      "source": "fax"
+    }
+  }
+]

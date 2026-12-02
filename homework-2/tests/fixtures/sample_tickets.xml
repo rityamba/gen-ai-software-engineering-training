@@ -1,0 +1,497 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tickets>
+  <ticket>
+    <customer_id>CUST-1070</customer_id>
+    <customer_email>anna.novak.70@example.com</customer_email>
+    <customer_name>Anna Novak</customer_name>
+    <subject>Thank you (account 1070)</subject>
+    <description>Your colleague solved everything in five minutes, thank you very much.</description>
+    <status>resolved</status>
+    <tags>
+      <tag>vip</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Safari 18</browser>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1071</customer_id>
+    <customer_email>ben.carter.71@example.com</customer_email>
+    <customer_name>Ben Carter</customer_name>
+    <subject>Security question about sharing (account 1071)</subject>
+    <description>Is there a security document about how files are shared?</description>
+    <status>closed</status>
+    <assigned_to>agent-3</assigned_to>
+    <metadata>
+      <source>web_form</source>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1072</customer_id>
+    <customer_email>carla.diaz.72@example.com</customer_email>
+    <customer_name>Carla Díaz</customer_name>
+    <subject>Cannot log in to my account (account 1072)</subject>
+    <description>I can't access my account since this morning. The login page says my password is wrong.</description>
+    <category>account_access</category>
+    <priority>urgent</priority>
+    <status>new</status>
+    <assigned_to>agent-1</assigned_to>
+    <tags>
+      <tag>export</tag>
+      <tag>urgent-reply</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Firefox 130</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1073</customer_id>
+    <customer_email>david.kim.73@example.com</customer_email>
+    <customer_name>David Kim</customer_name>
+    <subject>2FA code never arrives (account 1073)</subject>
+    <description>The two-factor code is not delivered to my phone, so I am locked out.</description>
+    <category>account_access</category>
+    <priority>high</priority>
+    <status>new</status>
+    <assigned_to>agent-2</assigned_to>
+    <tags>
+      <tag>holiday</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <browser>Chrome 129</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1074</customer_id>
+    <customer_email>emma.larsen.74@example.com</customer_email>
+    <customer_name>Emma Larsen</customer_name>
+    <subject>Password reset link expired (account 1074)</subject>
+    <description>The password reset link in the email stops working after one minute.</description>
+    <status>in_progress</status>
+    <metadata>
+      <source>api</source>
+      <browser>Safari 18</browser>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1075</customer_id>
+    <customer_email>farid.aziz.75@example.com</customer_email>
+    <customer_name>Farid Aziz</customer_name>
+    <subject>Charged twice in March (account 1075)</subject>
+    <description>My card was charged twice for the same invoice. Please refund one payment.</description>
+    <category>billing_question</category>
+    <priority>high</priority>
+    <status>waiting_customer</status>
+    <assigned_to>agent-3</assigned_to>
+    <tags>
+      <tag>vip</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1076</customer_id>
+    <customer_email>grace.obi.76@example.com</customer_email>
+    <customer_name>Grace Obi</customer_name>
+    <subject>Invoice address is wrong (account 1076)</subject>
+    <description>The invoice shows our old address. Can you send a corrected one?</description>
+    <category>billing_question</category>
+    <priority>low</priority>
+    <status>resolved</status>
+    <assigned_to>agent-1</assigned_to>
+    <metadata>
+      <source>web_form</source>
+      <browser>Firefox 130</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1077</customer_id>
+    <customer_email>hugo.martin.77@example.com</customer_email>
+    <customer_name>Hugo Martin</customer_name>
+    <subject>Question about the subscription (account 1077)</subject>
+    <description>When does our subscription renew, and can we switch to yearly billing?</description>
+    <status>closed</status>
+    <assigned_to>agent-2</assigned_to>
+    <tags>
+      <tag>export</tag>
+      <tag>urgent-reply</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Chrome 129</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1078</customer_id>
+    <customer_email>ines.rossi.78@example.com</customer_email>
+    <customer_name>Ines Rossi</customer_name>
+    <subject>App crashes on export (account 1078)</subject>
+    <description>The app crashes with an error every time I export a report.</description>
+    <category>technical_issue</category>
+    <priority>high</priority>
+    <status>new</status>
+    <tags>
+      <tag>holiday</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <browser>Safari 18</browser>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1079</customer_id>
+    <customer_email>jan.kowalski.79@example.com</customer_email>
+    <customer_name>Jan Kowalski</customer_name>
+    <subject>Dashboard times out (account 1079)</subject>
+    <description>The dashboard shows a timeout after thirty seconds. Production down for our team.</description>
+    <category>technical_issue</category>
+    <priority>urgent</priority>
+    <status>new</status>
+    <assigned_to>agent-3</assigned_to>
+    <metadata>
+      <source>api</source>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1080</customer_id>
+    <customer_email>anna.novak.80@example.com</customer_email>
+    <customer_name>Anna Novak</customer_name>
+    <subject>Search is not working (account 1080)</subject>
+    <description>Search returns no results, even for words I can see on the page.</description>
+    <status>in_progress</status>
+    <assigned_to>agent-1</assigned_to>
+    <tags>
+      <tag>vip</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Firefox 130</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1081</customer_id>
+    <customer_email>ben.carter.81@example.com</customer_email>
+    <customer_name>Ben Carter</customer_name>
+    <subject>Please add a dark theme (account 1081)</subject>
+    <description>A dark theme would be nice for people who work at night.</description>
+    <category>feature_request</category>
+    <priority>low</priority>
+    <status>waiting_customer</status>
+    <assigned_to>agent-2</assigned_to>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome 129</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1082</customer_id>
+    <customer_email>carla.diaz.82@example.com</customer_email>
+    <customer_name>Carla Díaz</customer_name>
+    <subject>Suggestion: keyboard shortcuts (account 1082)</subject>
+    <description>It would be great to open a ticket with one key.</description>
+    <category>feature_request</category>
+    <priority>low</priority>
+    <status>resolved</status>
+    <tags>
+      <tag>export</tag>
+      <tag>urgent-reply</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Safari 18</browser>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1083</customer_id>
+    <customer_email>david.kim.83@example.com</customer_email>
+    <customer_name>David Kim</customer_name>
+    <subject>Export to spreadsheet (account 1083)</subject>
+    <description>Feature request: export the filtered list as a spreadsheet.</description>
+    <status>closed</status>
+    <assigned_to>agent-3</assigned_to>
+    <tags>
+      <tag>holiday</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1084</customer_id>
+    <customer_email>emma.larsen.84@example.com</customer_email>
+    <customer_name>Emma Larsen</customer_name>
+    <subject>Total is wrong after a discount (account 1084)</subject>
+    <description>Bug. Steps to reproduce: 1. add an item, 2. apply a discount. Expected result: 90. Actual result: 100.</description>
+    <category>bug_report</category>
+    <priority>medium</priority>
+    <status>new</status>
+    <assigned_to>agent-1</assigned_to>
+    <metadata>
+      <source>api</source>
+      <browser>Firefox 130</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1085</customer_id>
+    <customer_email>farid.aziz.85@example.com</customer_email>
+    <customer_name>Farid Aziz</customer_name>
+    <subject>Date picker skips a day (account 1085)</subject>
+    <description>A reproducible bug: pick 31 March and the form saves 30 March. Expected behavior: 31 March.</description>
+    <category>bug_report</category>
+    <priority>medium</priority>
+    <status>new</status>
+    <assigned_to>agent-2</assigned_to>
+    <tags>
+      <tag>vip</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Chrome 129</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1086</customer_id>
+    <customer_email>grace.obi.86@example.com</customer_email>
+    <customer_name>Grace Obi</customer_name>
+    <subject>Minor typo on the welcome page (account 1086)</subject>
+    <description>There is a cosmetic mistake in the second paragraph of the page.</description>
+    <category>other</category>
+    <priority>low</priority>
+    <status>in_progress</status>
+    <metadata>
+      <source>web_form</source>
+      <browser>Safari 18</browser>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1087</customer_id>
+    <customer_email>hugo.martin.87@example.com</customer_email>
+    <customer_name>Hugo Martin</customer_name>
+    <subject>Opening hours (account 1087)</subject>
+    <description>What are your opening hours during the holidays?</description>
+    <category>other</category>
+    <priority>medium</priority>
+    <status>waiting_customer</status>
+    <assigned_to>agent-3</assigned_to>
+    <tags>
+      <tag>export</tag>
+      <tag>urgent-reply</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1088</customer_id>
+    <customer_email>ines.rossi.88@example.com</customer_email>
+    <customer_name>Ines Rossi</customer_name>
+    <subject>Thank you (account 1088)</subject>
+    <description>Your colleague solved everything in five minutes, thank you very much.</description>
+    <status>resolved</status>
+    <assigned_to>agent-1</assigned_to>
+    <tags>
+      <tag>holiday</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <browser>Firefox 130</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1089</customer_id>
+    <customer_email>jan.kowalski.89@example.com</customer_email>
+    <customer_name>Jan Kowalski</customer_name>
+    <subject>Security question about sharing (account 1089)</subject>
+    <description>Is there a security document about how files are shared?</description>
+    <status>closed</status>
+    <assigned_to>agent-2</assigned_to>
+    <metadata>
+      <source>api</source>
+      <browser>Chrome 129</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1090</customer_id>
+    <customer_email>anna.novak.90@example.com</customer_email>
+    <customer_name>Anna Novak</customer_name>
+    <subject>Cannot log in to my account (account 1090)</subject>
+    <description>I can't access my account since this morning. The login page says my password is wrong.</description>
+    <category>account_access</category>
+    <priority>urgent</priority>
+    <status>new</status>
+    <tags>
+      <tag>vip</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Safari 18</browser>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1091</customer_id>
+    <customer_email>ben.carter.91@example.com</customer_email>
+    <customer_name>Ben Carter</customer_name>
+    <subject>2FA code never arrives (account 1091)</subject>
+    <description>The two-factor code is not delivered to my phone, so I am locked out.</description>
+    <category>account_access</category>
+    <priority>high</priority>
+    <status>new</status>
+    <assigned_to>agent-3</assigned_to>
+    <metadata>
+      <source>web_form</source>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1092</customer_id>
+    <customer_email>carla.diaz.92@example.com</customer_email>
+    <customer_name>Carla Díaz</customer_name>
+    <subject>Password reset link expired (account 1092)</subject>
+    <description>The password reset link in the email stops working after one minute.</description>
+    <status>in_progress</status>
+    <assigned_to>agent-1</assigned_to>
+    <tags>
+      <tag>export</tag>
+      <tag>urgent-reply</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Firefox 130</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1093</customer_id>
+    <customer_email>david.kim.93@example.com</customer_email>
+    <customer_name>David Kim</customer_name>
+    <subject>Charged twice in March (account 1093)</subject>
+    <description>My card was charged twice for the same invoice. Please refund one payment.</description>
+    <category>billing_question</category>
+    <priority>high</priority>
+    <status>waiting_customer</status>
+    <assigned_to>agent-2</assigned_to>
+    <tags>
+      <tag>holiday</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <browser>Chrome 129</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1094</customer_id>
+    <customer_email>emma.larsen.94@example.com</customer_email>
+    <customer_name>Emma Larsen</customer_name>
+    <subject>Invoice address is wrong (account 1094)</subject>
+    <description>The invoice shows our old address. Can you send a corrected one?</description>
+    <category>billing_question</category>
+    <priority>low</priority>
+    <status>resolved</status>
+    <metadata>
+      <source>api</source>
+      <browser>Safari 18</browser>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1095</customer_id>
+    <customer_email>farid.aziz.95@example.com</customer_email>
+    <customer_name>Farid Aziz</customer_name>
+    <subject>Question about the subscription (account 1095)</subject>
+    <description>When does our subscription renew, and can we switch to yearly billing?</description>
+    <status>closed</status>
+    <assigned_to>agent-3</assigned_to>
+    <tags>
+      <tag>vip</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1096</customer_id>
+    <customer_email>grace.obi.96@example.com</customer_email>
+    <customer_name>Grace Obi</customer_name>
+    <subject>App crashes on export (account 1096)</subject>
+    <description>The app crashes with an error every time I export a report.</description>
+    <category>technical_issue</category>
+    <priority>high</priority>
+    <status>new</status>
+    <assigned_to>agent-1</assigned_to>
+    <metadata>
+      <source>web_form</source>
+      <browser>Firefox 130</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1097</customer_id>
+    <customer_email>hugo.martin.97@example.com</customer_email>
+    <customer_name>Hugo Martin</customer_name>
+    <subject>Dashboard times out (account 1097)</subject>
+    <description>The dashboard shows a timeout after thirty seconds. Production down for our team.</description>
+    <category>technical_issue</category>
+    <priority>urgent</priority>
+    <status>new</status>
+    <assigned_to>agent-2</assigned_to>
+    <tags>
+      <tag>export</tag>
+      <tag>urgent-reply</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Chrome 129</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1098</customer_id>
+    <customer_email>ines.rossi.98@example.com</customer_email>
+    <customer_name>Ines Rossi</customer_name>
+    <subject>Search is not working (account 1098)</subject>
+    <description>Search returns no results, even for words I can see on the page.</description>
+    <status>in_progress</status>
+    <tags>
+      <tag>holiday</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <browser>Safari 18</browser>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-1099</customer_id>
+    <customer_email>jan.kowalski.99@example.com</customer_email>
+    <customer_name>Jan Kowalski</customer_name>
+    <subject>Please add a dark theme (account 1099)</subject>
+    <description>A dark theme would be nice for people who work at night.</description>
+    <category>feature_request</category>
+    <priority>low</priority>
+    <status>waiting_customer</status>
+    <assigned_to>agent-3</assigned_to>
+    <metadata>
+      <source>api</source>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+</tickets>

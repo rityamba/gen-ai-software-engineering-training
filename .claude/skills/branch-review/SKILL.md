@@ -122,7 +122,7 @@ Never write "consider", "maybe", "it might be better to". Either it's a finding 
 
 Use the structure in `references/report-template.md` exactly — the fixing agent relies on the section order and the field names.
 
-Save it as `branch-review-<branch>-<YYYY-MM-DD>.md`. Put it in the repo's existing reviews/docs directory if one exists, otherwise the repo root (or `/mnt/user-data/outputs/` when that is how files reach the user). Ask where to put it if unclear. Do not create any other file.
+Save it as `branch-review-<branch>-<YYYY-MM-DD>.md`. Put it in the session scratchpad directory, never inside the repository, unless the caller gives another path, and report the full absolute path. Do not create any other file.
 
 Write the report in the language the user is using, keeping identifiers, status codes, headers and standard terminology in English.
 

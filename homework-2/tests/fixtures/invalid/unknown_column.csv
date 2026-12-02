@@ -1,0 +1,2 @@
+customer_id,customer_email,customer_name,subject,description,colour
+CUST-1,anna@example.com,Anna Novak,Extra,An unknown column follows.,blue

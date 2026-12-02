@@ -1,0 +1,2 @@
+customer_id,customer_email,customer_name,subject,description,category,priority,status,assigned_to,tags,source,browser,device_type
+CUST-1000,anna.novak.0@example.com,Ána Novak,Cannot log in to my account,I can't access my account since this morning. The login page says my password is wrong.,account_access,urgent,new,agent-1,vip,email,Firefox 130,mobile
