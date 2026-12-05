@@ -1,0 +1,12 @@
+# BMAD Method install (third-party skills, reinstall with:
+#   npx bmad-method install -m method -t claude-code -y)
+.claude/skills/bmad/
+.claude/skills/bmad-*/
+.claude/skills/bmod-*/
+skills-lock.json
+
+# OS / editor noise
+.DS_Store
+
+# Intermediate step output (not part of the submission)
+work/
