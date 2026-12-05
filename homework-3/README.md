@@ -1,7 +1,7 @@
 # Homework 3: Specification-Driven Design — Virtual Card Controls
 
-**Student:** _<your name>_
-**Date:** _<date>_
+**Student:** Marharyta Ilinova
+**Date:** 2026-12-05
 
 ## Task summary
 A specification package for a regulated finance feature: **controls for already issued virtual cards**. The bank's ops/compliance staff and its automated fraud system can place a *hold* that stops a risky card within seconds. The cardholder cannot override a hold. A fraud hold is lifted only with four-eyes approval. Cardholders can freeze their own card and set spending limits, and every change is provable through a tamper-evident audit trail.
