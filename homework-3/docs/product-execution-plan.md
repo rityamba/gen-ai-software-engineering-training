@@ -5,7 +5,7 @@
 | **Document type** | Product & Execution Plan (WHAT we deliver and in WHAT order) |
 | **Companion document** | [technical-implementation-plan.md](technical-implementation-plan.md) (HOW) |
 | **Requirements source** | [TASKS.md](../TASKS.md) |
-| **Status** | Approach agreed (D1–D10). Feature scope in Section 4 is a proposal until Step 1 (Specify). |
+| **Status** | Approach agreed (D1–D11). Feature scope settled in Step 1 and Step 2; the authoritative version is [specification.md](../specification.md). |
 
 ---
 
@@ -47,28 +47,20 @@ The homework asks for a **specification package** for a small finance feature in
 
 ---
 
-## 4. Feature scope: virtual card controls [Decided, D1; details are a Proposal, P1]
+## 4. Feature scope: virtual card controls [Decided, D1, D12]
 
-Holders of an **already issued** virtual card can freeze and unfreeze it and set spending limits. Ops/compliance staff can place a hold the holder cannot lift, and can see an audit trail of every change.
+The bank can **stop a risky virtual card fast and provably**. Ops/compliance staff **and the automated fraud system** place *holds* that the cardholder cannot override. A fraud hold is lifted only after a second person, a `compliance_officer`, approves (four-eyes). Cardholders can freeze their card and set limits. Every change is audited.
 
 | Stakeholder | Interest |
 |---|---|
-| End-user (cardholder) [Req] | Control their own card quickly and safely |
-| Ops / compliance [Req] | Override the holder when there is risk; prove who changed what and why |
-| Payment authorization (system) [Proposal] | Reads card state and limits to approve or decline a payment |
+| End-user (cardholder) [Req] | Control their own card; never sees why the bank blocked it |
+| Ops / compliance [Req] | Stop risky cards within seconds; lift holds with a reason; prove who did what |
+| Fraud system [Decided, D12] | Place holds automatically; never lift them |
+| Payment authorization (system) | Reads card state and limits; keeps spend totals |
 
-| # | Capability | Actor |
-|---|---|---|
-| C1 | Freeze own card | End-user |
-| C2 | Unfreeze own card (only if there is no ops hold) | End-user |
-| C3 | Set or change limits: per transaction, daily, monthly | End-user |
-| C4 | View current card state and limits | End-user |
-| C5 | Place a compliance hold the holder cannot lift | Ops / compliance |
-| C6 | Lift a compliance hold, with a mandatory reason | Ops / compliance |
-| C7 | View the audit trail of a card | Ops / compliance |
-| C8 | Card state and limits are checked when a payment is authorized | Authorization (system) |
+**Outside the feature:** card issuance and KYC, PAN display or tokenization, the transaction list, spend counting, card replacement, disputes, notifications, card closure.
 
-**Outside the feature:** card issuance and KYC, PAN display or tokenization, the transaction list, card replacement, disputes, notifications, card closure.
+The detailed objectives, edge cases and tasks are in [specification.md](../specification.md); this section only records the boundary.
 
 ---
 
@@ -100,9 +92,10 @@ Holders of an **already issued** virtual card can freeze and unfreeze it and set
 | 2. Plan | 10 min | BMAD Winston (architect) | Solution notes: files to create and not to create, NFRs and performance numbers, implementation notes, stack | Stack decided (Q2); numbers labelled as assumed targets |
 | 3. Task | 10 min | BMAD Sofia (product owner) | Small tasks, each with its own check and the objective it serves | Every task has a check and an objective |
 | 3a. Agent rules | 5–10 min | — | `agents.md` and the editor/AI rules | Written before Step 4 (D9) |
+| 3b. Spec assembly | 15–20 min | — | `specification.md` in the TASKS.md layer format | FR-1 to FR-4 met; built before Step 4 (D11) |
 | 4. Implement | 20 min | Superpowers `test-driven-development` | First task only, test first, in a separate branch | Its check passes, or the timebox ends |
 | 5. Validate | 10 min | BMAD `bmad-review` | List of what the spec failed to say, compared with the diff and TASKS.md | Each gap is fixed in the spec or recorded as a known limitation |
-| 6. Assembly | 15–20 min | — | `specification.md` in the TASKS.md layer format; README rationale and best practices | FR-1 to FR-7 are met |
+| 6. Assembly | 10–15 min | — | Step 5 fixes applied to `specification.md`; README rationale and best practices | FR-1 to FR-7 are met |
 
 Total: about 85–95 minutes.
 
@@ -132,15 +125,9 @@ Total: about 85–95 minutes.
 | D8 | Intermediate tool output is not committed; the reviewer sees only the final package. | 2026-12-05 |
 | D9 | `agents.md` and the editor rules are written before Step 4, so they guide the implementing agent. | 2026-12-05 |
 | D10 | No separate brief: Section 4 of this plan is the input to Step 1. | 2026-12-05 |
+| D11 | `specification.md` is assembled before Step 4 (not in Step 6), so the implementation tests the real spec and the links from `agents.md` and `CLAUDE.md` resolve. Prompted by an external review. | 2026-12-05 |
+| D12 | Holds come from ops users and the fraud system; fraud holds need four-eyes (`compliance_officer` ≠ requester) to lift; fail closed; authorization keeps spend totals (Steps 1–2). | 2026-12-05 |
+| D13 | Editor/AI rules format: `homework-3/CLAUDE.md`. | 2026-12-05 |
 
 ### 8.2 Open questions
-| # | Question | Needed by |
-|---|---|---|
-| Q1 | Add support, fraud or finance stakeholders? Recommendation: no; fraud-like cases are covered by the compliance hold. | Step 1 |
-| Q2 | Tech stack assumed by the spec and used in Step 4. | Step 2 |
-| Q3 | Editor/AI rules format: Claude Code, Copilot or Cursor. | Step 3a |
-
-### 8.3 Proposals awaiting confirmation
-| # | Proposal |
-|---|---|
-| P1 | The feature scope in Section 4 (stakeholders, capabilities C1–C8, what is outside the feature). |
+None. Q1 (no extra stakeholders beyond the fraud system), Q2 (Python + FastAPI) and Q3 (`CLAUDE.md`) are resolved.

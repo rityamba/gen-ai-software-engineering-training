@@ -10,3 +10,7 @@ skills-lock.json
 
 # Intermediate step output (not part of the submission)
 work/
+
+# BMAD config (created by bmad setup)
+_bmad/
+_bmad-output/

@@ -26,7 +26,7 @@ Both tools are visible in a session opened at the repository root (nested BMAD s
 ```
 homework-3/
 ├── TASKS.md, specification-TEMPLATE-example.md   # given
-├── specification.md          # final, Step 6
+├── specification.md          # final, Step 3b (fixes in Step 6)
 ├── agents.md                 # final, Step 3a
 ├── <editor rules file>       # final, Step 3a (format per Q3)
 ├── README.md                 # final, Step 6 (user-owned parts left to the user)
@@ -72,6 +72,9 @@ homework-3/
 - Editor/AI rules (format per Q3): short, points to `agents.md` instead of duplicating it.
 - Written now so they guide Step 4 (D9).
 
+### Step 3b: Spec assembly (15–20 min) — no tool
+Build `specification.md` from `work/` using the section order in Step 6 below, before implementation (D11).
+
 ### Step 4: Implement (20 min) — Superpowers `test-driven-development`
 - **Branch:** `homework-3-implement-try`, created from `homework-3-submission`. Never merged; not part of the pull request (D4).
 - **Scope:** task `T-1` only. Test first, then code, until its check passes.
@@ -83,8 +86,8 @@ homework-3/
 - **Lenses:** edge cases and verification gaps.
 - **Output:** `work/5-validation.md`: a list of what the spec failed to say, with how each item is resolved (fixed in the spec, or a known limitation).
 
-### Step 6: Assembly (15–20 min) — no tool
-`specification.md`, built from `work/` in this order:
+### Step 6: Assembly (10–15 min) — no tool
+Apply the Step 5 fixes to `specification.md` (built in Step 3b in this order), then write the README:
 
 | # | Section | Main source |
 |---|---|---|
@@ -157,6 +160,7 @@ Product plan Section 4 is the input to Step 1.
 | T3a.2 | Write the editor/AI rules | 3a |
 | T4 | Implement `T-1` test-first on `homework-3-implement-try` | 4 |
 | T5 | Review via `bmad-review` → `work/5-validation.md` | 5 |
-| T6.1 | Write `specification.md` | 6 |
+| T3b | Write `specification.md` | 3b |
+| T6.1 | Apply Step 5 fixes to `specification.md` | 6 |
 | T6.2 | Write README rationale and best practices | 6 |
 | T6.3 | Final checks (Section 5) and fixes | 6 |
