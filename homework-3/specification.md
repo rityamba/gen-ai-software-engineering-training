@@ -62,7 +62,7 @@ How each objective is verified: [Section 8](#8-verification).
 | INV-2 | Any change that affects authorization (hold, lift, freeze, unfreeze, limits) is acknowledged only after authorization can read it from the Redis primary. |
 | INV-3 | No cardholder action removes or weakens a hold. |
 | INV-4 | The fraud system can place but never lift holds. A fraud hold is lifted only by an approved lift request whose approver is a `compliance_officer` different from the requester. |
-| INV-5 | Every state change, including system-driven ones such as a lift-request expiry, and every rejected state-changing request that passed authentication writes exactly one audit record in the same database transaction. Domain checks run before any write, and a rejected attempt is audited in its own transaction, so rolling back the refused change never erases its audit record. Rate-limited requests (`429`) and no-op requests (E10 in Section 7) are counted in metrics, not audited. |
+| INV-5 | Every state change, including system-driven ones such as a lift-request expiry, and every rejected state-changing request that passed authentication writes exactly one audit record in the same database transaction. Domain checks run before any write, and a rejected attempt is audited in its own transaction, so rolling back the refused change never erases its audit record. Rate-limited requests (`429`) and no-op requests (EC-23) are counted in metrics, not audited. |
 | INV-6 | Unreadable control state means decline (fail closed). |
 | INV-7 | No PAN, CVV or expiry date ever enters the service, its logs, events or test data. |
 | INV-8 | The cardholder never sees a hold's reason, source or note. |
@@ -87,7 +87,7 @@ All numbers are **assumed targets**, chosen for a mid-size issuer; they are to b
 - **Authorization:** role checks per endpoint (Section 2); four-eyes enforced in the domain layer, not only in the API.
 - **Data classification:** `card_id` = confidential. Every `reason_code` and `note` (on holds, lifts, lift requests and rejections) = restricted: staff only, never in cardholder responses, logs, metric labels or non-staff events. `reason_code` is an enum; `note` is free text ≤ 500 characters.
 - **Logging:** structured JSON with `correlation_id`, `card_id`, action and outcome; never notes, tokens or personal data.
-- **Audit:** append-only (INSERT-only database role); per-card hash chain; retention ≥ 7 years (assumed, aligned with common banking record-keeping; confirm with compliance).
+- **Audit:** append-only (INSERT-only database role); per-card hash chain with a sequence number; the chain head (`last_seq`, `last_hash`) is kept per card in `audit_heads`, updated in the same transaction, and a signed nightly checkpoint of all heads is exported to write-once (WORM) storage outside the database, so deleting the newest record is also detectable; retention ≥ 7 years (assumed, aligned with common banking record-keeping; confirm with compliance).
 - **Secrets:** from the secret manager at runtime; never in the repository.
 
 ## 5. Implementation notes
@@ -96,14 +96,15 @@ All numbers are **assumed targets**, chosen for a mid-size issuer; they are to b
 - **IDs:** prefixed ULIDs (`card_`, `hold_`, `lreq_`, `aud_`); time-sortable; no meaning encoded; never auto-increment.
 - **Time:** UTC, RFC 3339, server-assigned. The domain layer rejects naive (timezone-less) datetimes.
 - **Card source:** a `card.issued` event from the issuing platform creates the `card_controls` row (with the card's currency and `version` 0). A card without a row is unknown → `404`.
-- **Idempotency:** every POST requires `Idempotency-Key`. Same key and body within 24 h → stored response replayed. Same key, different body → `422 idempotency-key-reuse`. A `503 enforcement-pending` is not stored as final: a retry with the same key re-checks the sync and returns `201` with the same hold id once synced, creating nothing new.
+- **Idempotency:** every mutating request (all `POST` and `PUT` endpoints) requires `Idempotency-Key`. Same key and body within 24 h → stored response replayed. Same key, different body → `422 idempotency-key-reuse`. A `503 enforcement-pending` is stored as *pending*, not final: a retry with the same key re-checks the sync and, once synced, returns that endpoint's success response (below) for the same resource, creating nothing new; while still unsynced it returns `503` again.
+- **Success responses:** `201` + created resource for `POST .../holds` and `POST .../lift-requests`; `200` + resulting resource for lift, approve, reject, withdraw, freeze, unfreeze and `PUT .../limits`.
 - **Fraud signal deduplication:** while a card has an active fraud hold, any new fraud signal (whatever its key or body) returns `200` with the existing hold, audited as `reconfirmed`, and cancels any open lift request on it (audited as `lift_request_cancelled_by_signal`). After a fraud hold is lifted, a new signal creates a new hold; there is no cool-down.
 - **Write-through (INV-2):** applies to every change that affects authorization: hold, lift, freeze, unfreeze, limits. In one PostgreSQL transaction: lock the card row, write the change, the audit record and the outbox event, bump `version`. After commit: compare-and-set the snapshot on the Redis **primary** (written only if its version is newer). Only then answer. If Redis fails: `503 enforcement-pending` with the resource id; the reconciler finishes the sync. Authorization reads the primary, never a replica.
-- **Lift requests:** a hold has 1..n lift requests (history kept), at most one `pending`. Actions address a request by `request_id`. A request expires when `now − requested_at > 24 h` (exactly 24 h is still valid); expiry is checked inline on every access and by the T-11 job. Approve, reject or withdraw on a request that is not `pending` → `409 lift-request-not-open`. A new request is allowed after a rejection, withdrawal or expiry. Requests and rejections need a `reason_code` (+ optional note).
+- **Lift requests:** a hold has 1..n lift requests (history kept), at most one `pending`. Actions address a request by `request_id`. A request expires when `now − requested_at > 24 h` (exactly 24 h is still valid); expiry is checked inline on every access and by the T-11 job. Approve, reject or withdraw on a request that is not `pending` → `409 lift-request-not-open`. A new request is allowed after a rejection, withdrawal or expiry. Requests, approvals and rejections each need a `reason_code` (+ optional note).
 - **Error precedence:** role check → four-eyes → request state and expiry. Self-approval of an expired request is therefore a four-eyes violation (`403`).
 - **No-op requests:** freezing a frozen card or unfreezing a card that is not frozen returns `200` with the current state; no version bump, no audit record.
-- **Concurrency:** state changes take a row lock on `card_controls`. Cardholder updates send `If-Match: <version>`; stale → `409 stale-version`.
-- **Errors:** RFC 9457 `application/problem+json` with a stable `type`. 400 validation (field-level), 401, 403 (role or four-eyes), 404 (unknown card, or another customer's card), 409 (state conflict, stale version, expired request), 422 (idempotency key reuse), 429, 503 (enforcement pending or dependency down).
+- **Concurrency:** state changes take a row lock on `card_controls`. `If-Match: <version>` is required only on `PUT /cards/{card_id}/limits` (a read-modify-write of three values); stale → `409 stale-version`, missing → `428`. Freeze and unfreeze set an absolute state, so they need no `If-Match`; the row lock and the no-op rule (EC-23) keep them safe under concurrency.
+- **Errors:** RFC 9457 `application/problem+json` with a stable `type`. 400 validation (field-level), 401, 428 (`If-Match` missing on limits), 403 (role or four-eyes), 404 (unknown card, or another customer's card), 409 (state conflict, stale version, expired request), 422 (idempotency key reuse), 429, 503 (enforcement pending or dependency down).
 - **Endpoints:**
 
 | Method and path | Role |
@@ -119,6 +120,20 @@ All numbers are **assumed targets**, chosen for a mid-size issuer; they are to b
 | `POST /lift-requests/{request_id}/approve`, `.../reject` | compliance_officer (≠ requester) |
 | `POST /lift-requests/{request_id}/withdraw` | the requester |
 | `GET /cards/{card_id}/audit?cursor=&limit=` | ops roles, auditor |
+
+- **Data model (PostgreSQL):** all timestamps `TIMESTAMPTZ`; IDs `TEXT` with the prefixes above; money `BIGINT` minor units.
+
+| Table | Columns (type, constraint) |
+|---|---|
+| `card_controls` | `card_id` PK; `currency` CHAR(3) NOT NULL; `user_frozen` BOOL NOT NULL DEFAULT false; `limit_per_txn`, `limit_daily`, `limit_monthly` BIGINT NULL, each `> 0` and `≤ 100000000` minor units, CHECK per-txn ≤ daily ≤ monthly where both set; `version` BIGINT NOT NULL DEFAULT 0; `created_at`, `updated_at` |
+| `holds` | `hold_id` PK; `card_id` FK → `card_controls`; `source` CHECK IN (`ops_user`, `fraud_system`); `placed_by` NOT NULL; `reason_code` NOT NULL; `note` ≤ 500 chars NULL; `status` CHECK IN (`active`, `lift_requested`, `lifted`); `placed_at`; `lifted_at`, `lifted_by`, `lift_reason_code`, `lift_note` NULL. Partial UNIQUE (`card_id`) WHERE `source = 'fraud_system' AND status <> 'lifted'` (one active fraud hold per card) |
+| `lift_requests` | `request_id` PK; `hold_id` FK → `holds`; `requested_by`, `requested_at`, `reason_code` NOT NULL; `note` NULL; `status` CHECK IN (`pending`, `approved`, `rejected`, `withdrawn`, `cancelled`, `expired`); `decided_by`, `decided_at`, `decision_reason_code`, `decision_note` NULL. Partial UNIQUE (`hold_id`) WHERE `status = 'pending'` |
+| `audit_log` | `audit_id` PK; `card_id` NOT NULL; `seq` BIGINT NOT NULL, UNIQUE (`card_id`, `seq`); `actor_type` CHECK IN (`cardholder`, `ops_user`, `fraud_system`, `system`); `actor_id`; `action`; `outcome` CHECK IN (`applied`, `rejected`); `before`, `after` JSONB; `reason_code` NULL; `correlation_id`; `occurred_at`; `prev_hash`, `hash` NOT NULL. INSERT and SELECT only for the application role |
+| `audit_heads` | `card_id` PK; `last_seq`; `last_hash`; updated in the same transaction as each audit insert |
+| `outbox` | `event_id` PK; `card_id`; `type`; `payload` JSONB; `created_at`; `published_at` NULL |
+| `idempotency_keys` | PK (`caller_id`, `key`); `request_hash`; `state` CHECK IN (`in_progress`, `pending_enforcement`, `completed`); `response_code`, `response_body` JSONB, `resource_id` NULL; `expires_at` |
+
+  Event `card_controls.changed` (payload): `event_id`, `card_id`, `version`, `change` (`hold_placed`, `hold_lifted`, `frozen`, `unfrozen`, `limits_changed`, ...), `blocked`, `frozen`, `limits`, `currency`, `occurred_at`, `correlation_id`. No reason, note, source or actor identity: consumers that need those read the audit API.
 
 - **Agents must not build:** an authorization engine, spend counters, a PAN or token vault, login, UI, notifications, or broker infrastructure beyond the outbox relay.
 
@@ -207,8 +222,8 @@ NFR-8 (availability) and the live part of NFR-6 (audit visible ≤ 5 s) are veri
 | Item | State after all tasks |
 |---|---|
 | Code | `card_controls/` with `main.py`, `errors.py`, `telemetry.py`, `api/` (cardholder, ops, fraud), `domain/` (state, money, limits, ids), `services/` (holds, lift_requests, cardholder_controls, audit), `stores/` (postgres, read_store, idempotency), `workers/` (reconciler, outbox_relay, lift_request_expiry, audit_reconciliation, card_issued_consumer) |
-| Database | Migration `0001_initial`: tables `card_controls`, `holds`, `lift_requests`, `audit_log` (INSERT-only role), `outbox`, `idempotency_keys` |
-| Redis | Keys `ctl:{card_id}` holding `{version, blocked, frozen, limits, currency}`; compare-and-set script |
+| Database | Migration `0001_initial` with the Section 5 data model: `card_controls`, `holds`, `lift_requests`, `audit_log` (INSERT-only role), `audit_heads`, `outbox`, `idempotency_keys`; nightly audit-head checkpoints in WORM storage |
+| Redis | Generation pointer `ctl:active` (e.g. `g7`) and snapshot keys `ctl:{gen}:{card_id}` holding `{version, blocked, frozen, limits, currency}`; Lua scripts for compare-and-set write and for read (pointer + snapshot in one atomic script) |
 | Events | `card_controls.changed` on the event bus via the outbox |
 | Metrics and alerts | See the table below; SLO dashboards for NFR-6 and NFR-8 |
 | Tests | `tests/unit`, `tests/integration`, `tests/perf` (with a results README) |
@@ -284,25 +299,26 @@ Order is build order. Each task names the objectives it serves; its **Done when*
   - [ ] Cardholder-audience problems contain no reason, source or note (INV-8).
 
 ### T-5 Database schema and migrations
-- **Prompt:** "Create the initial Alembic migration and the PostgreSQL store for the tables in Section 9.2."
+- **Prompt:** "Create the initial Alembic migration and the PostgreSQL store for the data model in Section 5."
 - **File:** `migrations/0001_initial.py`, `card_controls/stores/postgres.py`
 - **Function:** migration `upgrade`/`downgrade`, repository functions per table
-- **Details:** money in `BIGINT`; `audit_log` writable only through an INSERT-only role.
+- **Details:** exactly the tables, columns, CHECKs and partial unique indexes of the Section 5 data model; `audit_log` writable only through an INSERT-only role.
 - **Serves:** MO-1 to MO-5
 - **Done when:**
-  - [ ] All six tables exist with the columns in the solution design; no column can hold a PAN.
+  - [ ] All seven tables match the Section 5 data model (a schema test compares columns, types, CHECKs and indexes); no column can hold a PAN.
+  - [ ] A second active fraud hold or a second pending lift request on the same hold is rejected by the database.
   - [ ] An UPDATE or DELETE on `audit_log` by the application role fails.
   - [ ] Migrations apply and roll back on an empty database.
 
 ### T-6 Audit writer with hash chain
 - **Prompt:** "Implement the audit writer used inside every state-changing transaction, with a per-card hash chain and a verifier."
 - **File:** `card_controls/services/audit.py`, `tests/integration/test_audit.py`
-- **Function:** `record(tx, event)`, `verify_chain(card_id)`
+- **Function:** `record(tx, event)`, `verify_chain(card_id)`, `export_checkpoint(day)`
 - **Details:** called by T-9 to T-13; rejected attempts recorded too (INV-5).
 - **Serves:** MO-4 · INV-5
 - **Done when:**
   - [ ] When a state change commits, exactly one audit record shall exist for it; on rollback none shall remain.
-  - [ ] `verify_chain` detects one altered or deleted record.
+  - [ ] `verify_chain` detects an altered record, a deleted middle record and a deleted **last** record (head in `audit_heads` or the WORM checkpoint no longer matches).
   - [ ] When a domain check refuses a change (e.g. four-eyes), exactly one rejected-attempt record shall be committed and the refused change shall leave no trace.
 
 ### T-7 Idempotency store
@@ -319,13 +335,14 @@ Order is build order. Each task names the objectives it serves; its **Done when*
 - **Prompt:** "Implement the Redis snapshot writer with compare-and-set by version, and the reader helper that authorization uses."
 - **File:** `card_controls/stores/read_store.py`, `tests/integration/test_read_store.py`
 - **Function:** `write_snapshot(card_id, snapshot)`, `read_decision_input(card_id)`
-- **Details:** reader timeout 5 ms; any error → decline; writes and reads go to the Redis primary.
+- **Details:** reader timeout 5 ms; any error → decline; writes and reads go to the Redis primary. Keys are generation-scoped (`ctl:{gen}:{card_id}`); one Lua script reads `ctl:active` and the snapshot atomically. While a rebuild is running (`ctl:building` set), every write goes to both the active and the building generation.
 - **Serves:** MO-1, MO-6 · INV-2, INV-6, EC-8
 - **Done when:**
   - [ ] When the stored version is ≥ the new version, the write shall be ignored.
   - [ ] When Redis is down, times out or the key is missing, the reader shall return `decline` (fault injection).
   - [ ] The snapshot contains no reason, note or PAN.
   - [ ] With a primary + replica setup, a read immediately after a write through the reader returns the new snapshot.
+  - [ ] While `ctl:building` is set, a write lands in both generations (dual write).
 
 ### T-9 Place hold with write-through
 - **Prompt:** "Implement placing a hold for ops and fraud callers with write-through and the enforcement-pending path."
@@ -350,11 +367,12 @@ Order is build order. Each task names the objectives it serves; its **Done when*
 - **Done when:**
   - [ ] When an ops user lifts a human-placed hold with a reason, it shall be lifted, audited and synced.
   - [ ] When a fraud-hold lift is requested, the card shall stay blocked until approval.
-  - [ ] When a different `compliance_officer` approves, the hold shall be lifted; self-approval → `403` (audited).
+  - [ ] When a different `compliance_officer` approves with a `reason_code`, the hold shall be lifted; approval without a reason → `400`; self-approval → `403` (audited).
   - [ ] A second open request → `409`; approving an expired request → `409 lift-request-expired`, and the stored hold is still active afterwards.
   - [ ] Approve, reject or withdraw on a non-pending request → `409 lift-request-not-open` (EC-22); reject without a reason → `400`.
   - [ ] A new request after a rejection or withdrawal succeeds.
   - [ ] The fraud system calling lift or lift-request → `403` and one rejected-attempt audit record (EC-19).
+  - [ ] Given a `503` for key K on lift or approve, after the reconciler syncs, a retry with K returns `200` with the lifted hold and creates no second change or audit record.
   - [ ] When one hold is lifted while another stays active, the card shall stay blocked.
 
 ### T-11 Lift-request expiry job
@@ -378,7 +396,8 @@ Order is build order. Each task names the objectives it serves; its **Done when*
   - [ ] Freeze and unfreeze change `user_frozen`, are audited and synced; a no-op returns `200` without version bump or audit (EC-23).
   - [ ] Freeze and an ops hold run concurrently in both orders → status `BLOCKED`, `user_frozen` true, two audit records (EC-13).
   - [ ] Unfreeze with an active hold leaves the status `BLOCKED` with the neutral message (EC-1).
-  - [ ] Stale `If-Match` → `409 stale-version`; invalid limits → `400`, old limits kept; both audited.
+  - [ ] Stale `If-Match` on limits → `409 stale-version`; missing → `428`; invalid limits → `400`, old limits kept; rejected attempts audited. Freeze and unfreeze accept no `If-Match`.
+  - [ ] Given a `503` for key K on freeze, unfreeze or limits, after the reconciler syncs, a retry with K returns `200` with the resulting state and creates no second change or audit record.
 
 ### T-13 Card status and holds views
 - **Prompt:** "Implement the read endpoints that show a card's status and limits to its holder and to ops, and the ops list of a card's holds."
@@ -410,7 +429,7 @@ Order is build order. Each task names the objectives it serves; its **Done when*
 - **Serves:** MO-1, MO-2, MO-3, MO-5 · EC-14, EC-15, EC-19
 - **Done when:**
   - [ ] A role-matrix test covers every endpoint × role; disallowed → `403` (or `404` for another customer's card).
-  - [ ] Every POST without `Idempotency-Key` → `400`.
+  - [ ] Every POST or PUT without `Idempotency-Key` → `400`.
   - [ ] The 11th cardholder change within a minute → `429` with `Retry-After`, not audited (EC-15).
 
 ### T-16 Reconciler
@@ -421,7 +440,8 @@ Order is build order. Each task names the objectives it serves; its **Done when*
 - **Done when:**
   - [ ] A pending hold is synced within 1 s; drift increments `reconciler_drift_total`.
   - [ ] A hold pending > 10 s raises an alert.
-  - [ ] Rebuilding Redis for 1 million cards into a new keyspace takes ≤ 5 min and is swapped in atomically (perf fixture).
+  - [ ] `rebuild_all` sets `ctl:building = g(n+1)`, copies every card from PostgreSQL into the new generation, then switches `ctl:active` with one `SET` and deletes the old generation afterwards; for 1 million cards it takes ≤ 5 min (perf fixture).
+  - [ ] A change committed during the rebuild is present in the new generation after the switch (dual-write test).
   - [ ] During a rebuild, reads for unheld cards return allow and reads for held cards return decline (EC-24): no decline is caused by the rebuild itself.
 
 ### T-17 Outbox relay
@@ -431,7 +451,8 @@ Order is build order. Each task names the objectives it serves; its **Done when*
 - **Serves:** MO-4
 - **Done when:**
   - [ ] Each committed change produces one `card_controls.changed` event (at least once) with `correlation_id`.
-  - [ ] Events contain no PAN, note or personal data.
+  - [ ] The event schema is exactly the one in Section 5 (data model); a schema test fails if any other field appears.
+  - [ ] Events contain no PAN, `reason_code`, `note`, actor identity or personal data.
 
 ### T-18 Telemetry, alerts and SLO dashboards
 - **Prompt:** "Add the metrics, alerts and SLO dashboards listed in Section 9.2."

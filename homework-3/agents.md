@@ -44,9 +44,9 @@ Do not add a dependency that is not in this table without asking.
 - Time: UTC, RFC 3339, server-assigned. Never trust a client timestamp.
 
 ## 6. Writes, errors, concurrency
-- **Every POST requires `Idempotency-Key`.** Same key + same body → replay the stored response (24 h). Same key + different body → `422 idempotency-key-reuse`.
+- **Every POST and PUT requires `Idempotency-Key`.** Same key + same body → replay the stored response (24 h). Same key + different body → `422 idempotency-key-reuse`. A `503 enforcement-pending` is stored as pending: on retry, re-check the sync and return the endpoint's success response once synced.
 - Prefer idempotent designs: a repeated fraud signal returns the existing hold (`200`, audited as `reconfirmed`).
-- State changes lock the `card_controls` row. Cardholder updates use `If-Match: <version>`; a stale version → `409 stale-version`.
+- State changes lock the `card_controls` row. `PUT /limits` requires `If-Match: <version>` (stale → `409`, missing → `428`); freeze and unfreeze do not use `If-Match`.
 - Check in this order: role → four-eyes → request state and expiry.
 - Errors are RFC 9457 `application/problem+json` with a stable `type` (see `errors.py`). Another customer's card → `404`, not `403`.
 - Do not catch broad exceptions to "keep going". Fail the request and let the error handler map it.

@@ -7,7 +7,7 @@ Rules for Claude Code in this folder. Details live in [agents.md](agents.md); th
 - Test first: write the failing test from the task's acceptance criteria, then the code.
 - Keep the layering: `api/` → `services/` → `domain/` → `stores/`. `domain/` stays pure (no I/O).
 - Money: `Decimal` in code, minor units in storage, decimal strings in the API. Reject, never round.
-- Every POST: `Idempotency-Key`. Every state change: one audit record in the same transaction.
+- Every POST and PUT: `Idempotency-Key`. Every state change: one audit record in the same transaction.
 - Errors: RFC 9457 problem+json with a stable `type`.
 - Finish a task by running `pytest` and `ruff check`, and report the real output.
 
