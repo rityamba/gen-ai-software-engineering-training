@@ -10,23 +10,23 @@ A small service that lets ops/compliance staff and the fraud system **stop a ris
 ## 2. Tech stack (assumed)
 | Area | Choice |
 |---|---|
-| Language | Python 3.12, type hints everywhere, `mypy --strict` clean |
+| Language | Python 3.12+, type hints everywhere, `mypy --strict` clean |
 | Web | FastAPI, Pydantic v2 models for every request and response |
 | Data | PostgreSQL 16 via SQLAlchemy 2 (sync or async, one style per module), Alembic migrations |
 | Read store | Redis 7; writes only through the compare-and-set script in `stores/read_store.py` |
-| Tests | pytest, hypothesis for property tests, testcontainers for PostgreSQL/Redis in integration tests |
-| Lint/format | ruff (lint + format) |
+| Tests | pytest, pytest-cov (branch coverage gates), hypothesis for property tests, testcontainers for PostgreSQL/Redis in integration tests |
+| Lint/format/types | ruff (lint + format), mypy |
 | Money | `decimal.Decimal` in code, integer minor units in storage |
 
 Do not add a dependency that is not in this table without asking.
 
 ## 3. Domain rules (never break these)
 1. **A card with any active hold is never authorizable.** Derived status: `BLOCKED` > `FROZEN` > `ACTIVE`.
-2. **A hold is acknowledged only after it is readable by authorization.** If the Redis write fails after the PostgreSQL commit, return `503 enforcement-pending`, never success.
+2. **Any change that affects authorization (hold, lift, freeze, unfreeze, limits) is acknowledged only after authorization can read it from the Redis primary.** If the Redis write fails after the PostgreSQL commit, return `503 enforcement-pending`, never success. Never read from a replica.
 3. **No cardholder action removes or weakens a hold.**
 4. **The fraud system places holds; it never lifts them.** A fraud hold is lifted only when a `compliance_officer` who is not the requester approves (four-eyes).
 5. **Unreadable control state means decline** (fail closed).
-6. **Every state change (including system-driven ones such as a lift-request expiry) and every rejected state-changing request that passed authentication writes exactly one audit record, in the same transaction.** Rate-limited requests (`429`) go to metrics, not the audit. The audit log is append-only.
+6. **Every state change (including system-driven ones such as a lift-request expiry) and every rejected state-changing request that passed authentication writes exactly one audit record, in the same transaction.** Run domain checks before any write and audit a rejected attempt in its own transaction, so a rollback never erases it. Rate-limited (`429`) and no-op requests go to metrics, not the audit. The audit log is append-only.
 7. **The cardholder never sees a hold's reason, source or note.** Use the neutral wording "blocked by the bank, contact support".
 8. **Limits:** optional, > 0, ≤ 1,000,000.00, per transaction ≤ daily ≤ monthly, in the card's currency. This service does not count spend; authorization does.
 
@@ -47,6 +47,7 @@ Do not add a dependency that is not in this table without asking.
 - **Every POST requires `Idempotency-Key`.** Same key + same body → replay the stored response (24 h). Same key + different body → `422 idempotency-key-reuse`.
 - Prefer idempotent designs: a repeated fraud signal returns the existing hold (`200`, audited as `reconfirmed`).
 - State changes lock the `card_controls` row. Cardholder updates use `If-Match: <version>`; a stale version → `409 stale-version`.
+- Check in this order: role → four-eyes → request state and expiry.
 - Errors are RFC 9457 `application/problem+json` with a stable `type` (see `errors.py`). Another customer's card → `404`, not `403`.
 - Do not catch broad exceptions to "keep going". Fail the request and let the error handler map it.
 

@@ -5,7 +5,7 @@
 | **Document type** | Product & Execution Plan (WHAT we deliver and in WHAT order) |
 | **Companion document** | [technical-implementation-plan.md](technical-implementation-plan.md) (HOW) |
 | **Requirements source** | [TASKS.md](../TASKS.md) |
-| **Status** | Approach agreed (D1–D11). Feature scope settled in Step 1 and Step 2; the authoritative version is [specification.md](../specification.md). |
+| **Status** | Approach agreed (D1–D13). Feature scope settled in Step 1 and Step 2; the authoritative version is [specification.md](../specification.md). |
 
 ---
 

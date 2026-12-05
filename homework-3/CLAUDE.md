@@ -16,7 +16,7 @@ Rules for Claude Code in this folder. Details live in [agents.md](agents.md); th
 - Never put a PAN, CVV, expiry or Luhn-valid 13–19 digit number in code, tests, logs, fixtures or commits.
 - Never log hold notes, tokens or personal data.
 - Never show a hold's reason or source to a cardholder.
-- Never return success for a hold that authorization cannot read yet (`503 enforcement-pending`).
+- Never return success for a change (hold, lift, freeze, limits) that authorization cannot read yet from the Redis primary (`503 enforcement-pending`).
 - Never let the fraud system lift a hold, or the requester approve their own lift.
 - Never mock PostgreSQL or Redis in integration tests.
 - Never add a dependency, endpoint or table that the specification does not list. Ask instead.
