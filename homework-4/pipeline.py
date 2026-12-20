@@ -7,8 +7,10 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from fnmatch import fnmatch
 from pathlib import Path
 
@@ -112,6 +114,10 @@ def check_step(agent, before, after):
     status = re.findall(r"^Status: (PASS|FAIL)\s*$", text, re.M)
     if len(status) != 1:
         raise StepError("report must have exactly one line 'Status: PASS' or 'Status: FAIL'")
+    if status[0] == "PASS":  # "done" must be backed by a change in every place the agent works on
+        untouched = [rule for rule in agent["writes"] if not any(fnmatch(path, rule) for path in changed)]
+        if untouched:
+            raise StepError(f"reported PASS but changed nothing in: {', '.join(untouched)}")
     return changed, status[0]
 
 
@@ -136,6 +142,30 @@ def run_step(name, bug_dir):
     return status
 
 
+def new_tests_catch_bugs(old_src):
+    """Run the generated tests on the original code, in a copy. At least one must fail there."""
+    print("\n=== Final check: generated tests on the original code", flush=True)
+    with tempfile.TemporaryDirectory() as copy:
+        shutil.copytree(old_src, Path(copy) / "src")
+        shutil.copytree(ROOT / "tests", Path(copy) / "tests", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copy(ROOT / "pyproject.toml", copy)
+        process = subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "tests/generated"],
+            cwd=copy,
+            capture_output=True,
+            text=True,
+        )
+    print(f"    {(process.stdout.strip().splitlines() or [process.stderr.strip()])[-1]}")
+    if process.returncode == 1:  # pytest: the tests ran and some failed
+        print("    OK: the new tests detect the bugs")
+        return True
+    if process.returncode == 0:
+        print("    ERROR: every new test also passes on the original code")
+    else:
+        print(f"    ERROR: the new tests could not run on the original code\n{process.stdout}{process.stderr}")
+    return False
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run the bug-fixing agents in order.")
     parser.add_argument("--bug", default="001", help="folder name in context/bugs/ (default: 001)")
@@ -146,7 +176,14 @@ def main():
     if not re.fullmatch(r"[\w-]+", args.bug) or not (ROOT / bug_dir / "bug-context.md").is_file():
         parser.error(f"{bug_dir}/bug-context.md not found")
 
-    steps = [args.only] if args.only else STEPS
+    with tempfile.TemporaryDirectory() as temp:  # keep the original code for the last check
+        old_src = Path(temp) / "src"
+        shutil.copytree(ROOT / "src", old_src, ignore=shutil.ignore_patterns("__pycache__"))
+        return run_pipeline(bug_dir, args.only, old_src)
+
+
+def run_pipeline(bug_dir, only, old_src):
+    steps = [only] if only else STEPS
     for name in steps:  # old reports must not look like new results
         (ROOT / load_agent(name, bug_dir)["report"]).unlink(missing_ok=True)
 
@@ -163,12 +200,14 @@ def main():
                 print(f"\nPipeline stopped: {name} reported FAIL.")
                 return 1
 
-    if args.only:
+    if only:
         return 1 if failed else 0
 
     print(f"\n=== Final check: {TEST_COMMAND}", flush=True)
     if subprocess.run(TEST_COMMAND.split(), cwd=ROOT).returncode != 0:
         failed.append("final tests")
+    elif not new_tests_catch_bugs(old_src):
+        failed.append("new tests do not detect the bugs")
 
     if failed:
         print(f"\nPipeline FAILED: {', '.join(failed)}")

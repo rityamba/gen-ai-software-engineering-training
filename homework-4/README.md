@@ -49,7 +49,7 @@ Two skills are added to the agents automatically: [research quality](skills/rese
 ## Approach
 
 - **Limits are enforced, not requested.** Each agent can write only to its own files. The Security Verifier cannot edit code, and the Bug Fixer cannot edit tests.
-- **The script does not trust the word "done".** After each step it checks the report, its status and which files changed. At the end it runs the tests itself.
+- **The script does not trust the word "done".** After each step it checks the report, its status and which files changed. At the end it runs all tests itself, and then runs the new tests on the original code, where at least one must fail.
 - **The reviewing agents were tested too.** The Research Verifier found a wrong line number planted in the research. The Security Verifier found the SQL injection in the unfixed code, although the fix summary claimed it was fixed. See [agent checks](docs/agent-checks/README.md).
 
 The full design is in [pipeline-design.md](docs/pipeline-design.md).

@@ -39,7 +39,8 @@ The script deletes old reports before it starts. After each step it continues on
 1. the agent process succeeded;
 2. the expected report exists and has its required sections;
 3. only files that the agent may write have changed;
-4. the report contains the line `Status: PASS`.
+4. the report contains the line `Status: PASS`;
+5. the agent changed something in every path it writes to. A Bug Fixer that changes no code, or a Unit Test Generator that writes no tests, cannot pass.
 
 Each agent sets its status by these rules:
 
@@ -56,4 +57,7 @@ Minor research errors do not stop the pipeline: the Research Verifier records th
 
 A failed step stops the pipeline, with one exception. After a Security Verifier `FAIL`, the Unit Test Generator still runs, and the pipeline then exits with an error.
 
-At the end, the script runs the full test suite itself instead of relying on the agents' reports.
+At the end, the script does two checks itself instead of relying on the agents' reports:
+
+1. The full test suite passes on the fixed code.
+2. At least one generated test fails on the original code. The script saves a copy of `src/` before the first agent starts and runs the new tests on it in a temporary folder. Tests that pass on both versions would prove nothing.
