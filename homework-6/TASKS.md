@@ -1,98 +1,79 @@
-# 🏦 Homework 6: Final Capstone — AI-Powered Transaction Processing Pipeline
+# Homework 6: Build a personal AI development harness
 
-## Overview
+Build a reusable development harness that takes a task from a written request to a tested change and a pull request (PR) ready for review. Your harness includes the instructions, agents, skills, tools, permissions, and project memory that guide the work.
 
-This is your final capstone. You will use **four AI workflow agents** to build a **transaction processing pipeline** from scratch. Each agent has a distinct role in your development workflow: one produces the specification, one the code, one the tests, and one the documentation. The **output** is a working pipeline (e.g. validation, fraud detection, settlement) with a simple front-end; the **deliverable** is the pipeline system plus the skills, hooks, and MCP integrations that powered your workflow. No starter code is provided.
+Your final task is to give the harness a real assignment: **Build the Transaction Processing Pipeline**. The agents develop the application. The finished application runs as independent microservices that exchange JSON files. A reviewer must be able to stop the development harness, run the application, and use an MCP client to read the final transactions.
 
-**This assignment is language-agnostic.** Implement the pipeline in the language and framework of your choice (e.g. Python, Node.js, Java, Go). Examples in this document may use one stack; equivalent commands and patterns in your chosen stack are acceptable.
+Use the coding assistant, language, and framework of your choice. Submit your harness configuration and the application it builds.
 
----
+## Task 1. Configure the harness and its permissions
 
-## Four agents (your workflow deliverables)
+Create a project instruction file such as `AGENTS.md`. Define the responsibilities of the specification, implementation, testing, and documentation agents. For each agent, identify the input it reads, the tools it can use, the output it produces, and who uses that output next.
 
-| Agent | Role | Plus (skill / MCP / hook / requirement) |
-|-------|------|----------------------------------------|
-| **Agent 1 — Specification** | Creates detailed technical specification for the transaction processing pipeline | **Skill**: A slash command that produces a specification following the given template (e.g. `.../commands/write-spec.md`). |
-| **Agent 2 — Code generation** | Generates the transaction processing pipeline code (validator, fraud detector, etc.) | **MCP context7**: Used during code generation to look up a **specific framework**; document 2+ context7 queries in `research-notes.md`. |
-| **Agent 3 — Unit tests** | Creates unit tests with the required coverage | **Hook**: Verifies unit test coverage and **blocks push** if coverage is **below 80%**. |
-| **Agent 4 — Documentation** | Generates README and project documentation | **Requirement**: README (and/or docs) must **include the student's name** (e.g. author or "Created by"). |
+Configure baseline permissions in your coding tool. Record the settings in the repository so another student can reproduce them.
 
----
+| Action | Baseline permission |
+| :--- | :--- |
+| Read project files and memory, edit files on the task branch, run local tests and coverage | Allow the agents that need these actions to perform them. |
+| Look up framework documentation | Allow the implementation agent to query Context7 through the Model Context Protocol (MCP). |
+| Install dependencies, push a branch, or publish a PR | Require your approval. The harness can prepare the PR locally. |
+| Read credentials, write outside the project workspace, or push directly to the main branch | Block these actions. |
 
-## Tasks
+Document how to start the harness and change its permissions. Demonstrate one allowed action and one blocked action. For the blocked action, use a harmless test file or a permission preview.
 
----
+## Task 2. Build the development workflow
 
-### Task 1 ⭐⭐ — Agent 1: Write the Specification (Required)
+Create a command or entry point that accepts a task description. Connect the agents through reusable skills. Document the command and each handoff so a reviewer can follow one task through the workflow.
 
-**Agent 1** produces the detailed technical specification. Before writing any code, write a complete project specification. Use the template in `specification-TEMPLATE-hint.md` (this folder) and the full template from Homework 3 as reference.
+1. **Write the specification.** Read project memory and inspect the relevant files. Use the [Homework 3 specification template](../homework-3/specification-TEMPLATE-example.md) to create `specification.md` before editing application code. Include the objective, testable requirements, implementation notes, starting and ending states, and a list of implementation tasks. For each task, record the prompt, target file, entry point, and expected behavior.
+2. **Implement the change.** Work through the specification on a task branch. Use Context7 to check the chosen framework. Record at least two queries in `research-notes.md`, with the library ID and the decision each answer informed.
+3. **Write and run tests.** Derive tests from the acceptance criteria. Fix failures and rerun the tests. Configure a hook that blocks a push when unit test coverage is below 80%. Aim for 90%.
+4. **Document and review.** Update the project documentation. Compare the changes and test results with the specification. Identify any unmet requirement before marking the task complete.
+5. **Prepare the PR.** Generate a title and description with the original task, the changes, instructions for verification, and test results. Include links to the specification, documentation, and supporting evidence. Leave the PR ready for your review.
 
-You may optionally use a **specification framework** where it helps clarify pipeline behavior. The framework is optional; `specification.md` remains the primary deliverable.
+## Task 3. Give the harness persistent project memory
 
-#### Required files
-- `specification.md` — Full project spec (see structure below)
-- `agents.md` — Extend the provided starter `agents.md` with your project-specific context
-- **Skill**: A slash command (e.g. `.../commands/write-spec.md`) that generates a specification following the template when invoked.
+Create a versioned location such as `memory/`. Start with the project facts you can verify and a list of open questions. Configure the harness to read this memory at the start of each task.
 
-#### `specification.md` must include
+At the end of each implementation, have the harness update memory with the features now available, their contracts, the decisions that affect later work, and lessons from the tests. Link each new or corrected fact to its source, such as a file, test, or specification. Keep credentials and transaction records out of memory.
 
-**1. High-Level Objective**
-One sentence describing what your pipeline does.
+Document how to inspect a memory update. Include a way to start a fresh session and check that it can use a fact recorded by an earlier run.
 
-**2. Mid-Level Objectives** (4–5 items)
-Concrete, testable requirements. Example:
-- Transactions above $10,000 are flagged for fraud review with a risk score
-- Rejected transactions are written to `shared/results/` with a reason field
-- All pipeline stages log operations with ISO 8601 timestamps
+## Final task. Use your harness to build the Transaction Processing Pipeline
 
-**3. Implementation Notes**
-- Monetary values: use precise decimal/numeric types for amounts (e.g. `decimal.Decimal` in Python — never `float`)
-- Currency codes: ISO 4217 (USD, EUR, GBP, JPY…)
-- Logging: audit trail with timestamp, stage name, transaction ID, and outcome
-- PII: treat account numbers and names as sensitive — no plaintext logging
+Start from the supplied [sample transactions](sample-transactions.json). Save your task request and invoke the development entry point from Task 2. Give it the application requirements below. Record the command or prompt you used and the specification it produced. Let the harness implement the application, run its tests, update its documentation and memory, and prepare the PR.
 
-**4. Context**
-- Beginning state: a `sample-transactions.json` file with raw transaction records
-- Ending state: processed results in `shared/results/`, a pipeline summary report, test coverage ≥ 90%
+### Build three or more microservices
 
-**5. Low-Level Tasks**
-One entry per pipeline stage. Each entry must follow this format:
-```
-Task: [Pipeline Stage Name]
-Prompt: "[Exact prompt you will give Claude Code or Copilot]"
-File to CREATE: e.g. pipeline/validator.py (or equivalent in your language)
-Function to CREATE: e.g. process_transaction(record: dict) -> dict
-Details: [What the stage checks, transforms, or decides]
-```
+Give each service its own process and start command. Name services for the work they do. A runner loads the sample array, writes one JSON file per transaction, starts the services, and reports when every input has a final result.
 
----
+| Order | Microservice | Required behavior |
+| :--- | :--- | :--- |
+| 1 | Validation | Check required fields, amount rules, and ISO 4217 currency codes. Write a final result with a reason for each rejected transaction. Pass valid transactions to fraud detection. |
+| 2 | Fraud detection | Assign a risk score. Specify rules for high amounts, unusual times, and cross-border activity. Document which fields each rule requires and what happens when the input lacks that information. Pass the score and reasons to the next service. |
+| 3 | Compliance, settlement, or reporting | Choose at least one of these services. Define its decision in the specification and write the final transaction with its outcome. |
 
-### Task 2 ⭐⭐⭐ — Agent 2: Build the Transaction Processing Pipeline (Required)
+Use exact decimal arithmetic for amounts. Write audit entries with an ISO 8601 timestamp, service name, transaction ID, and outcome. Keep names and account numbers out of logs.
 
-**Agent 2** (code-generation agent) implements the pipeline you specified in Task 1. Build **at least 3 pipeline stages** that process transactions in sequence. Use **MCP context7** during code generation to look up your chosen framework (e.g. libraries, APIs); document at least 2 context7 queries in `research-notes.md` (see Task 4).
+### Exchange files between services
 
-#### Required pipeline stages (minimum)
-1. **Validation Stage** — checks required fields, valid amounts, ISO 4217 currency
-2. **Fraud Detection Stage** — scores transactions for risk (high-value, unusual timing, cross-border)
-3. **At least one of**: Compliance Check, Settlement Processing, or Reporting
+Use the shared file system for every handoff. Each service claims a complete input file, processes it, and publishes a complete JSON file for the next service or the results directory. Document how services avoid reading a partial file or processing the same file twice.
 
-#### File-based pipeline protocol
-Stages pass data as JSON files through shared directories:
-```
-shared/
-├── input/       ← orchestrator drops initial records here
-├── processing/  ← stage moves record here while working
-├── output/      ← stage writes result here for the next stage
-└── results/     ← final outcomes land here
-```
+| Directory | Purpose |
+| :--- | :--- |
+| `shared/input/` | The runner places a file here for validation. |
+| `shared/processing/<service>/` | A service moves the file here when it claims the work. |
+| `shared/output/<next-service>/` | The producer publishes a record here. The named service reads it as input. |
+| `shared/results/` | The service that makes the final decision writes one final record per transaction ID. |
 
-Standard record format between stages:
+Use this envelope for messages between services. Preserve the transaction ID through every handoff.
+
 ```json
 {
-  "message_id": "uuid4-string",
+  "message_id": "914515f5-4e8c-492c-ac97-ddd8b49cb259",
   "timestamp": "2026-03-16T10:00:00Z",
-  "source_stage": "validator",
-  "target_stage": "fraud_detector",
+  "source_stage": "validation",
+  "target_stage": "fraud_detection",
   "message_type": "transaction",
   "data": {
     "transaction_id": "TXN001",
@@ -103,248 +84,23 @@ Standard record format between stages:
 }
 ```
 
-#### Required files
-- Orchestrator/runner (e.g. `orchestrator.py`, `main.js`) — sets up directories, loads `sample-transactions.json`, runs stages in order, monitors results
-- Pipeline stage modules (e.g. `pipeline/validator.py`, `pipeline/fraud_detector.py`, `pipeline/[your_third_stage].py`)
-- `research-notes.md` — document at least 2 context7 queries you made while building (see Task 4)
+### Make the final transactions available through MCP
 
-#### Simple front-end (required)
+Build a read-only results server with FastMCP or an equivalent MCP framework for your stack. Register it alongside Context7 in `mcp.json` or your tool's equivalent. Have it read the completed files in `shared/results/`.
 
-Generate a **simple front-end** that lets a user interact with or observe the pipeline. Examples:
-- A web page that triggers a pipeline run and displays results from `shared/results/`
-- A dashboard showing transaction status, pass/fail counts, and rejection reasons
-- A minimal CLI with formatted output counts as a front-end only if a graphical or web UI is not feasible; prefer a web UI when possible
+| MCP interface | Expected response |
+| :--- | :--- |
+| Tool `get_transaction_status(transaction_id)` | Return the final transaction record for that ID, including its outcome and any rejection reason. Return a clear response when no final record exists. |
+| Tool `list_pipeline_results()` | Return all final transaction records, including rejected transactions. |
+| Resource `pipeline://summary` | Return the latest run summary with the total number of transactions and counts by outcome. |
 
-Commit front-end source under e.g. `frontend/` or `web/` and document how to run it in `HOWTORUN.md`.
+Build a simple front end that shows results and rejection reasons. Prefer a web page. A formatted CLI is acceptable if a web interface is impractical. Add a `run-pipeline` skill that runs the application and reports outcomes, and a `validate-transactions` skill that checks the input without starting the other services.
 
-#### Deliverable check
-Run the pipeline (e.g. `python orchestrator.py` or `npm run pipeline`). All transactions from `sample-transactions.json` should appear in `shared/results/`.
+### Verify the final run and submit your PR
 
----
-
-### Task 3 ⭐⭐ — Agent 3: Skills & Hooks (Required)
-
-**Agent 3** (unit-test agent) is supported by skills and a coverage gate. Turn your workflow into first-class Claude Code commands and add automation hooks.
-
-#### Required: 2 custom skills
-
-Create these files in `.../commands/`:
-
-**`.../commands/run-pipeline.md`**
-A slash command that runs the full pipeline:
-```markdown
-Run the transaction processing pipeline end-to-end.
-
-Steps:
-1. Check that sample-transactions.json exists
-2. Clear shared/ directories
-3. Run the pipeline (e.g. python orchestrator.py or npm run pipeline)
-4. Show a summary of results from shared/results/
-5. Report any transactions that were rejected and why
-```
-
-**`.../commands/validate-transactions.md`**
-A slash command that validates transactions without running the full pipeline:
-```markdown
-Validate all transactions in sample-transactions.json without processing them.
-
-Steps:
-1. Run the validator stage in dry-run mode (e.g. python pipeline/validator.py --dry-run)
-2. Report: total count, valid count, invalid count, reasons for rejection
-3. Show a table of results
-```
-
-#### Required: coverage gate hook (mandatory)
-
-Add a hook that **verifies unit test coverage and blocks push** (or fails the action) if coverage is **below 80%**. 
-
-Use the equivalent for your stack. You may also add optional hooks (audit log, pipeline reminder).
-
-#### Deliverables
-- `.../commands/run-pipeline.md`
-- `.../commands/validate-transactions.md`
-- Configuration with **coverage gate hook** (blocks push if coverage < 80%)
-- `docs/screenshots/skill-run-pipeline.png` — screenshot of `/run-pipeline` executing
-- `docs/screenshots/hook-trigger.png` — screenshot of your hook firing
-
----
-
-### Task 4 ⭐⭐ — MCP Integration (Required)
-
-Integrate **two** MCP servers into your project. Both are required. **Agent 2** (code generation) must use context7 to look up your chosen framework.
-
----
-
-#### 1. Use context7 during code generation
-
-Configure context7 in your `mcp.json` and **use it while building your pipeline** (e.g., looking up libraries, patterns, or APIs for your chosen language/framework).
-
-**Requirement**: Document at least **2 context7 queries** in `research-notes.md`:
-- What you searched for (e.g., "Python decimal module" or "Node.js decimal handling")
-- The library ID context7 returned
-- A key insight or code pattern you applied from the result
-
-Example entry:
-```markdown
-## Query 1: decimal/monetary arithmetic for your stack
-- Search: e.g. "Python decimal module" or "decimal handling in Node"
-- context7 library ID: (e.g. /python/decimal)
-- Applied: e.g. Used ROUND_HALF_UP for consistent rounding in settlement calculations
-```
-
----
-
-#### 2. Build a custom FastMCP server
-
-Build a server that makes your pipeline queryable.
-
-`mcp/server.py` must expose:
-- **Tool `get_transaction_status`**: accepts `transaction_id: str`, returns current status from `shared/results/`
-- **Tool `list_pipeline_results`**: returns a summary of all processed transactions
-- **Resource `pipeline://summary`**: returns the latest pipeline run summary as text
-
----
-
-#### Combined `mcp.json`
-
-Configure **both** servers in a single `mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "context7": {
-      "command": "npx",
-      "args": ["-y", "@upstash/context7-mcp@latest"]
-    },
-    "pipeline-status": {
-      "command": "python",
-      "args": ["mcp/server.py"]
-    }
-  }
-}
-```
-
-Use your runtime if not Python (e.g. `node mcp/server.js` for Node).
-
-#### Deliverables (Task 4)
-- `mcp.json` — both context7 and pipeline-status configured
-- `mcp/server.py` — custom FastMCP server with the required tools and resource
-- `research-notes.md` — at least 2 context7 queries documented (see Task 2)
-- Screenshot in `docs/screenshots/`: context7 query result **and** a custom MCP tool call (e.g. `get_transaction_status` or `list_pipeline_results`)
-
----
-
-### Task 5 ⭐⭐ — Agent 4: Testing & Documentation (Required)
-
-**Agent 4** produces tests and documentation. Write a test suite and generate README/docs (see below).
-
-#### Tests
-Write a test suite in `tests/` (or your stack's test directory) covering each pipeline stage and the integration path.
-
-Requirements:
-- Coverage **gate**: hook blocks push if below 80% (see Task 3). Aim for ≥ 90% where possible.
-- At minimum: unit tests for each stage + 1 integration test for the full pipeline
-- Isolate tests from real `shared/` (e.g. use `tmp_path` or equivalent)
-
-#### Documentation (Agent 4)
-- `README.md` — must include:
-  - **Your name** (e.g. in author line or "Created by [Your Name]")
-  - What the system does (1–2 paragraphs)
-  - Pipeline stage responsibilities (one bullet per stage)
-  - ASCII architecture diagram showing the pipeline flow
-  - Tech stack table
-- `HOWTORUN.md` — step-by-step (pipeline, front-end, and tests)
-
-#### Presentation (required)
-
-Generate a **presentation** summarizing your capstone project (architecture, pipeline stages, demo, lessons learned). Requirements:
-- Commit the presentation as a **PDF** in the repo (e.g. `docs/presentation.pdf`)
-- **Embed or link the PDF in your PR description** so reviewers can open it without cloning
-
-#### Screenshots (save in `docs/screenshots/`)
-| Screenshot | What to capture |
-|---|---|
-| `pipeline-run.png` | Full terminal output of running the pipeline (e.g. `python orchestrator.py`) |
-| `frontend.png` | Your simple front-end showing pipeline results or status |
-| `test-coverage.png` | Coverage report showing ≥ 80% (gate) and ideally ≥ 90% |
-| `skill-run-pipeline.png` | `/run-pipeline` skill executing |
-| `hook-trigger.png` | Your coverage gate hook firing (or blocking push) |
-| `mcp-interaction.png` | context7 query result **and** custom MCP tool call (e.g. get_transaction_status) |
-
----
-
-## Submission: screenshots, presentation, and PR description
-
-**Screenshot every major step** and include them in your pull request:
-
-- Save all screenshots in `docs/screenshots/` (see table above).
-- Commit `docs/presentation.pdf` and **link or embed it in your PR description**.
-- **Include the same screenshots in your PR description** (embedded or linked) so reviewers can see each step without opening the repo.
-
-PR description should include: spec produced, pipeline run, front-end demo, tests/coverage, skill/hook in action, MCP usage, README (with your name), and the presentation PDF.
-
----
-
-## Deliverables Checklist
-
-### You create
-**Specification (Task 1 / Agent 1)**
-- [ ] `specification.md`
-- [ ] `agents.md` (updated with your project context)
-- [ ] Skill that generates specification from the template (e.g. `.../commands/write-spec.md`)
-
-**Pipeline (Task 2 / Agent 2)**
-- [ ] Orchestrator/runner and pipeline stage modules (e.g. `orchestrator.py`, `pipeline/validator.py`, etc.)
-- [ ] Simple front-end (e.g. `frontend/` or `web/`)
-- [ ] `research-notes.md` (2+ context7 queries documented)
-
-**Skills & Hooks (Task 3 / Agent 3)**
-- [ ] `.../commands/run-pipeline.md`
-- [ ] `.../commands/validate-transactions.md`
-- [ ] `.../settings.json` with **coverage gate hook** (blocks push if coverage < 80%)
-
-**MCP (Task 4)**
-- [ ] `mcp.json` (context7 + pipeline-status)
-- [ ] `mcp/server.py`
-
-**Tests & Docs (Task 5 / Agent 4)**
-- [ ] `tests/` directory with test files
-- [ ] `README.md` (must include **your name**)
-- [ ] `HOWTORUN.md`
-- [ ] `docs/presentation.pdf`
-- [ ] `docs/screenshots/` (6 screenshots)
-- [ ] **PR description** includes screenshots, presentation PDF, and links for every step
-
----
-
-## Success Criteria
-
-Use this to self-check before submitting:
-
-| Criterion | Check |
-|---|---|
-| `specification.md` has all 5 sections and Low-Level Tasks per pipeline stage | ✅ / ❌ |
-| Skill that generates spec from template is present | ✅ / ❌ |
-| Pipeline runs to completion (e.g. `python orchestrator.py`) with no errors | ✅ / ❌ |
-| All stages write valid JSON records to `shared/` directories | ✅ / ❌ |
-| Simple front-end runs and shows pipeline output or status | ✅ / ❌ |
-| `/run-pipeline` skill executes the pipeline via AI | ✅ / ❌ |
-| Coverage gate hook is configured and blocks push if coverage < 80% | ✅ / ❌ |
-| `mcp.json` has context7 and custom MCP; both respond | ✅ / ❌ |
-| Test coverage meets gate (≥ 80%); aim for ≥ 90% | ✅ / ❌ |
-| `README.md` includes **your name** and ASCII pipeline diagram | ✅ / ❌ |
-| `HOWTORUN.md` has numbered steps from setup to demo | ✅ / ❌ |
-| `docs/presentation.pdf` committed and linked in PR description | ✅ / ❌ |
-| 6 screenshots in `docs/screenshots/` and **in PR description** | ✅ / ❌ |
-
----
-
-## Tips for Success
-
-- **Spec first, code second.** Students who skip Task 1 spend twice as long debugging in Task 2.
-- **One stage at a time.** Finish and test one pipeline stage before starting the next.
-- **Use context7** to look up library docs for your chosen framework.
-- **Your skills save time.** Once `/run-pipeline` is set up, you can trigger the whole demo in one command.
-- **Screenshot every step and add them to your PR description.** Capture screenshots during development and include them in the PR so reviewers can see each step.
-- **Export your presentation early.** Generate the PDF before the deadline and verify it opens correctly from the PR link.
-- **Read the sample transactions.** Understanding the input data shapes every pipeline decision.
+- Run unit tests for each service. Run an integration test in a temporary directory that starts the services, passes files through them, and checks the final records through MCP.
+- Run the application on all eight supplied transactions. Check that the input IDs, the final file IDs, and the IDs returned by MCP match exactly, with one result per ID. Show that `TXN006` is rejected for its invalid currency and that the MCP summary agrees with the files.
+- Inspect the memory change from this run. Start a fresh harness session and ask it which service rejects an invalid currency and where to find the test. Include its answer and the memory entry it used.
+- Include your name, a description of the harness, the application stack, and a diagram of the file handoffs in your submission README. In `HOWTORUN.md`, give the commands to start the harness, run each service or the full application, open the front end, query MCP, and run tests.
+- Save screenshots in `docs/screenshots/` showing the pipeline run, front end, coverage, run skill, coverage hook, and MCP calls. Include both a Context7 lookup and a query for final results.
+- Review the PR prepared by the harness and submit it on your fork. Link the kickoff request, specification, memory change, permission check, screenshots, and a short presentation in `docs/presentation.pdf`. The presentation should show the harness workflow, application architecture, demo results, and one lesson the harness saved for future tasks.
