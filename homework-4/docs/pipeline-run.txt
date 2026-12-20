@@ -1,0 +1,35 @@
+
+=== bug-researcher (claude-sonnet-5-5)
+    changed: context/bugs/001/research/codebase-research.md
+    PASS in 18s, $0.07
+
+=== research-verifier (claude-opus-5-5)
+    skills:  research-quality-measurement
+    changed: context/bugs/001/research/verified-research.md
+    PASS in 26s, $0.15
+
+=== bug-planner (claude-sonnet-5-5)
+    changed: context/bugs/001/implementation-plan.md
+    PASS in 17s, $0.08
+
+=== bug-fixer (claude-sonnet-5-5)
+    changed: context/bugs/001/fix-summary.md
+    changed: src/app.py
+    changed: src/notes.py
+    PASS in 20s, $0.08
+
+=== security-verifier (claude-opus-5-5)
+    changed: context/bugs/001/security-report.md
+    PASS in 30s, $0.17
+
+=== unit-test-generator (claude-sonnet-5-5)
+    skills:  unit-tests-FIRST
+    changed: context/bugs/001/test-report.md
+    changed: tests/generated/test_bug_001.py
+    PASS in 31s, $0.11
+
+=== Final check: uv run pytest -q
+...............................                                          [100%]
+31 passed in 0.09s
+
+Pipeline PASSED
