@@ -18,7 +18,7 @@ Setup and all commands are in [HOWTORUN.md](HOWTORUN.md).
 | `PUT /notes/999` | 200 | 404 |
 | Search for `%' OR 1=1 --` | shows the private note | shows nothing |
 
-- The pipeline passed in about 2.5 minutes and cost about $0.66 ([log](docs/pipeline-run.log)).
+- The pipeline passed in about 2.5 minutes and cost about $0.66 ([log](docs/pipeline-run.txt)).
 - The agents added 16 tests. All 31 tests pass.
 - 12 of the 16 new tests fail on the original code, so they do detect the bugs. The other 4 cover edge cases that already worked.
 
