@@ -93,7 +93,8 @@ def create_app(database="notes.db"):
     @app.put(f"/notes/<int(max={MAX_NOTE_ID}):note_id>")
     def update_note(note_id):
         note = read_note()
-        notes.update_note(get_db(), note_id, **note)
+        if not notes.update_note(get_db(), note_id, **note):
+            abort(404, "note not found")
         return jsonify(id=note_id, **note)
 
     @app.get("/notes/search")

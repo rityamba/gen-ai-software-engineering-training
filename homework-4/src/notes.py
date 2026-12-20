@@ -34,7 +34,7 @@ def create_note(db, title, body, is_private):
 
 
 def list_notes(db, page, limit):
-    offset = page * limit
+    offset = (page - 1) * limit
     rows = db.execute(
         "SELECT * FROM notes WHERE is_private = 0 ORDER BY id LIMIT ? OFFSET ?",
         (limit, offset),
@@ -43,15 +43,17 @@ def list_notes(db, page, limit):
 
 
 def update_note(db, note_id, title, body, is_private):
-    db.execute(
+    cursor = db.execute(
         "UPDATE notes SET title = ?, body = ?, is_private = ? WHERE id = ?",
         (title, body, is_private, note_id),
     )
     db.commit()
+    return cursor.rowcount > 0
 
 
 def search_notes(db, query):
     rows = db.execute(
-        f"SELECT * FROM notes WHERE is_private = 0 AND title LIKE '%{query}%' ORDER BY id"
+        "SELECT * FROM notes WHERE is_private = 0 AND title LIKE ? ORDER BY id",
+        (f"%{query}%",),
     )
     return [to_dict(row) for row in rows]
