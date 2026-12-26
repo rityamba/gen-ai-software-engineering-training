@@ -33,7 +33,7 @@ Four MCP (Model Context Protocol) servers connected to Claude Code: three existi
 
 ![Notion MCP returns the last five bugs with page links](docs/screenshots/jira-or-notion-mcp-result.png)
 
-The `Bugs` database was filled through the same Notion MCP server from [docs/notion-bugs.md](docs/notion-bugs.md): 13 bugs and 4 features taken from the history of this repository (homeworks 1, 2 and 4). About that data:
+I did not use an existing bug tracker database. I created a new Notion database for this homework and filled it with the bugs and tasks from my previous homeworks (1, 2 and 4). The `Bugs` database was filled through the same Notion MCP server from [docs/notion-bugs.md](docs/notion-bugs.md): 13 bugs and 4 tasks taken from the history of this repository. About that data:
 
 - `BUG-10`, `BUG-11` and `BUG-12` were seeded on purpose for the homework 4 exercise, so they are not accidental defects.
 - Severity was assigned while compiling the list; the original records mostly did not have it.
